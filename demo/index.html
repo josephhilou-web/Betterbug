@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- END-SKELETON-HEAD -->
+<title>Better HQ ארגוני</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
+<style>
+/* Layout: a control-room board. Sticky header, a compact KPI strip, then the system map
+   (top = outside world, bottom = data) beside a side drawer for agents, drill-down and the incident. */
+:root{
+  --bg:#f1f3f6;
+  --surface:#ffffff;
+  --surface-2:#f6f8fa;
+  --ink:#0f1a2a;
+  --ink-2:#455266;
+  --ink-3:#778397;
+  --line:#d4dae2;
+  --edge:#a9b3c1;
+  --accent:#0b5f8c;
+  --accent-ink:#ffffff;
+  --accent-soft:#e2eef6;
+  --gap:#6a4ce2;
+  --agent:#14243b;
+  --agent-ink:#ffffff;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --good-tint:#e7f6ea; --warn-tint:#fff5dc; --serious-tint:#fdede4; --crit-tint:#fce7e7;
+  --good-ink:#0b6a1d; --warn-ink:#7a5200; --serious-ink:#93400f; --crit-ink:#a3201f;
+  --font-ui:"IBM Plex Sans Hebrew","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c121b; --surface:#131b26; --surface-2:#17202c; --ink:#e6ebf2; --ink-2:#a6b1c1; --ink-3:#768397;
+    --line:#263243; --edge:#4b596d; --accent:#5aa9d6; --accent-ink:#06121c; --accent-soft:#15314a; --gap:#9887ef;
+    --agent:#e6ebf2; --agent-ink:#0c121b;
+    --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
+    --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c121b; --surface:#131b26; --surface-2:#17202c; --ink:#e6ebf2; --ink-2:#a6b1c1; --ink-3:#768397;
+  --line:#263243; --edge:#4b596d; --accent:#5aa9d6; --accent-ink:#06121c; --accent-soft:#15314a; --gap:#9887ef;
+  --agent:#e6ebf2; --agent-ink:#0c121b;
+  --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
+  --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.app{max-width:1600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 28px}
+
+/* header */
+.root{--hdr:58px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
+.top-in{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:30px;height:30px;border-radius:7px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.brand h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.brand small{display:block;color:var(--ink-3);font-size:12px;line-height:1.2}
+.clock{font-family:var(--font-mono);font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.pill.crit{background:var(--crit-tint);border-color:var(--crit);color:var(--crit-ink)} .pill.crit i{background:var(--crit)}
+.pill.recover{background:var(--good-tint);border-color:var(--good);color:var(--good-ink)}
+.spacer{flex:1 1 auto}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--ink)}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.seg button{border:0;background:transparent;padding:5px 11px;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--ink-3)}
+.kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+.kpi .s{font-size:12px;color:var(--ink-2)}
+.kpi.hot{border-color:var(--accent);background:var(--accent-soft)}
+
+/* main */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+.maphead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.maphead h2{margin:0;font-size:14px;font-weight:600}
+.maphead .hint{color:var(--ink-3);font-size:12px}
+.mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mapgrid{display:grid;grid-template-columns:112px minmax(0,1fr);min-width:0}
+.lanes{position:relative;border-left:1px solid var(--line)}
+.lanelab{position:absolute;right:10px;left:8px;transform:translateY(-50%);font-size:12.5px;line-height:1.25}
+.lanelab b{display:block;font-weight:600;color:var(--ink)}
+.lanelab span{display:block;color:var(--ink-3);font-size:11px;font-family:var(--font-mono);direction:ltr;unicode-bidi:isolate;text-align:right}
+.lanelab em{font-style:normal;color:var(--ink-3);font-family:var(--font-mono);font-size:11px;margin-left:4px}
+svg.map{display:block;width:100%;height:auto;aspect-ratio:1200/704;user-select:none;-webkit-user-select:none;direction:rtl}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--line);display:inline-block}
+.ln{width:22px;height:0;border-top:2px solid var(--edge);display:inline-block}
+
+/* SVG map */
+.band{fill:var(--surface-2)}
+.grp{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:5 4}
+.grp-lab{font:500 11px var(--font-mono);fill:var(--ink-3);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;direction:ltr}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.6;marker-end:url(#arr);transition:stroke .3s,opacity .3s}
+.edge-hit{fill:none;stroke:transparent;stroke-width:12;cursor:pointer;pointer-events:stroke}
+.flow{fill:none;stroke:var(--ink-3);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:.5 13;opacity:.5;pointer-events:none;animation:flow 1.5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13.5}}
+.edge.stale,.flow.stale,.edge-hit.stale{display:none}
+.map[data-layer="cmdb"] .edge-hit.stale{display:inline}
+.map[data-layer="traffic"] .edge.hot{stroke:var(--crit);stroke-width:2.2;marker-end:url(#arr-crit)}
+.map[data-layer="traffic"] .flow.hot{stroke:var(--crit);opacity:.95}
+.map[data-layer="cmdb"] .flow,.map[data-layer="cov"] .flow{display:none}
+.map[data-layer="cmdb"] .edge.gap{stroke:var(--gap);stroke-width:2.2;stroke-dasharray:6 4;marker-end:url(#arr-gap)}
+.map[data-layer="cmdb"] .edge.stale{display:inline;stroke:var(--ink-3);stroke-dasharray:1.5 4;stroke-width:1.8}
+.map[data-layer="cov"] .edge.key{stroke:var(--accent);stroke-width:2.2;marker-end:url(#arr-key)}
+.map[data-layer="cov"] .edge.inf{stroke-dasharray:4 4}
+.edge.sel{stroke:var(--accent)!important;stroke-width:3!important;marker-end:url(#arr-key)!important}
+.map.hl .node:not(.hl){opacity:.3}
+.map.hl .edge:not(.hl),.map.hl .flow:not(.hl){opacity:.12}
+.node{cursor:pointer;transition:opacity .3s}
+.node:focus{outline:none}
+.node .card{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:fill .4s,stroke .4s}
+.node:hover .card{stroke:var(--ink-3)}
+.node .nm{font:600 14px var(--font-ui);fill:var(--ink);text-anchor:middle}
+.node .sb{font:400 10.5px var(--font-mono);fill:var(--ink-2);text-anchor:middle}
+.node.ghost .card{stroke-dasharray:4 3;fill:var(--surface-2)}
+.node.ghost .nm{fill:var(--ink-2);font-family:var(--font-mono);font-weight:500;font-size:13px}
+.map[data-layer="traffic"] .node.st-warn .card{fill:var(--warn-tint);stroke:var(--warn)}
+.map[data-layer="traffic"] .node.st-serious .card{fill:var(--serious-tint);stroke:var(--serious)}
+.map[data-layer="traffic"] .node.st-crit .card{fill:var(--crit-tint);stroke:var(--crit);stroke-width:2}
+.map[data-layer="traffic"] .node.st-recover .card{fill:var(--good-tint);stroke:var(--good)}
+.map[data-layer="cmdb"] .node.cmdb-part .card{stroke:var(--gap);stroke-width:1.6}
+.map[data-layer="cmdb"] .node.cmdb-none .card{stroke:var(--gap);stroke-width:2;stroke-dasharray:4 3}
+.node.sel .card{stroke:var(--accent)!important;stroke-width:2.6!important}
+.node:focus-visible .card{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:5 3}
+.stchip{display:none}
+.map[data-layer="traffic"] .node:not(.st-ok) .stchip{display:inline}
+.stchip circle{stroke:var(--surface);stroke-width:2}
+.stchip text{font:700 10px var(--font-ui);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.st-warn .stchip circle{fill:var(--warn)} .st-warn .stchip text{fill:#3b2800}
+.st-serious .stchip circle{fill:var(--serious)} .st-serious .stchip text{fill:#3d1702}
+.st-crit .stchip circle{fill:var(--crit)}
+.st-recover .stchip circle{fill:var(--good)}
+.pulse{fill:none;stroke:var(--crit);stroke-width:2;opacity:0}
+.map[data-layer="traffic"] .st-crit .pulse{animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+.chg{display:none} .node.changed .chg{display:inline} .chg path{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
+.agent{pointer-events:none}
+.agent .ag{fill:var(--agent);stroke:var(--surface);stroke-width:2}
+.agent text{font:600 10.5px var(--font-ui);fill:var(--agent-ink);text-anchor:middle;dominant-baseline:central}
+.agent .ring{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+.agent.busy .ring{opacity:.9}
+.agent.flag .ag{stroke:var(--accent);stroke-width:2.5}
+.bub{pointer-events:none;transition:opacity .25s}
+.bub rect{fill:var(--ink)}
+.bub text{font:500 11.5px var(--font-ui);fill:var(--bg);text-anchor:middle;dominant-baseline:central}
+.etip rect{fill:var(--surface);stroke:var(--line)}
+.etip text{font:500 11.5px var(--font-ui);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+
+/* panel */
+.panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr) + 12px);max-height:calc(100vh - var(--hdr) - 28px);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tab{flex:1;border:0;background:transparent;padding:10px 8px;font-size:13px;font-weight:500;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .dot{width:7px;height:7px;border-radius:50%;background:var(--crit)}
+.pane{overflow:auto;padding:12px 14px 16px;flex:1 1 auto;min-height:0}
+.pane h3{font-size:12px;font-weight:600;color:var(--ink-3);margin:14px 0 8px;letter-spacing:.02em}
+.pane h3:first-child{margin-top:2px}
+.roster{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.roster li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:center;padding:5px 6px;border-radius:8px}
+.roster li:hover{background:var(--surface-2)}
+.disc{width:24px;height:24px;border-radius:50%;background:var(--agent);color:var(--agent-ink);display:grid;place-items:center;font-size:11.5px;font-weight:600}
+.roster .nm{font-weight:600;font-size:13px}
+.roster .rl{color:var(--ink-3);font-size:12px}
+.roster .ac{display:block;color:var(--ink-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{cursor:pointer;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--ink)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:12.5px;line-height:1.45}
+.feed .t{color:var(--ink-3);font-size:11.5px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;margin-left:6px}
+.feed li.ans{background:var(--accent-soft);border-radius:8px;padding:6px}
+.feed .q{font-weight:600}
+.empty{color:var(--ink-3);font-size:13px;padding:18px 4px;line-height:1.6}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:12.5px;margin:0}
+.dl dt{color:var(--ink-3)} .dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.dtitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dtitle h4{margin:0;font-size:16px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.tag.ok{border-color:var(--good);color:var(--good-ink);background:var(--good-tint)}
+.tag.warn{border-color:var(--warn);color:var(--warn-ink);background:var(--warn-tint)}
+.tag.serious{border-color:var(--serious);color:var(--serious-ink);background:var(--serious-tint)}
+.tag.crit{border-color:var(--crit);color:var(--crit-ink);background:var(--crit-tint)}
+.tag.recover{border-color:var(--good);color:var(--good-ink);background:var(--good-tint)}
+.tag.gap{border-color:var(--gap);color:var(--gap)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px}
+.list li{display:flex;gap:8px;align-items:baseline;min-width:0}
+.list .mono{font-size:11.5px}
+.yes{color:var(--good-ink);font-weight:600} .no{color:var(--crit-ink);font-weight:600}
+.linkish{cursor:pointer;border:0;background:none;padding:0;color:var(--accent);text-align:start;font-size:12.5px}
+.linkish:hover{text-decoration:underline}
+.spark{display:block;width:100%;height:auto;margin-top:4px;touch-action:none}
+.spark .area{fill:var(--accent);opacity:.12}
+.spark .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.spark.bad .area{fill:var(--crit)} .spark.bad .line{stroke:var(--crit)}
+.spark .grid{stroke:var(--line);stroke-width:1}
+.spark .ax{font:400 10px var(--font-mono);fill:var(--ink-3)}
+.spark .endpt{stroke:var(--surface);stroke-width:2}
+.spark .val{font:600 11px var(--font-mono);fill:var(--ink)}
+.spark .xh{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 2}
+.confrow{display:flex;align-items:center;gap:10px}.confrow .meter{flex:1}
+.meter{height:6px;border-radius:999px;background:var(--accent-soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.note{font-size:12.5px;background:var(--surface-2);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start}
+
+/* incident */
+.inc-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.inc-head h4{margin:0;font-size:15px;font-weight:600}
+.impact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.impact div{background:var(--surface-2);border-radius:8px;padding:6px 8px;min-width:0}
+.impact b{display:block;font-size:16px;font-variant-numeric:tabular-nums;font-family:var(--font-mono);font-weight:500}
+.impact span{font-size:11.5px;color:var(--ink-3)}
+.ruler{display:block;width:100%;height:auto;margin-top:10px}
+.ruler .base{stroke:var(--line);stroke-width:2}
+.ruler .tk{stroke:var(--ink-3);stroke-width:1}
+.ruler .tl{font:400 10px var(--font-mono);fill:var(--ink-3);text-anchor:middle}
+.ruler .now{stroke:var(--ink);stroke-width:1.5}
+.ruler .m-change{fill:var(--accent)} .ruler .m-error{fill:var(--crit)} .ruler .m-rca{fill:var(--accent)} .ruler .m-human{fill:var(--ink-3)} .ruler .m-fix{fill:var(--good)}
+.ruler .ml{font:500 10px var(--font-ui);fill:var(--ink-2);text-anchor:middle}
+.rca{margin-top:12px;border:1px solid var(--accent);border-radius:var(--radius);padding:12px;background:var(--surface)}
+.rca h5{margin:0 0 2px;font-size:14px;font-weight:600}
+.rca .conf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);margin:6px 0 10px}
+.rca .conf .meter{flex:1}
+.rca p{margin:6px 0;font-size:12.5px}
+.rca .lab{color:var(--ink-3);font-size:11.5px;display:block}
+pre.code{margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font:400 11.5px/1.55 var(--font-mono);overflow-x:auto;direction:ltr;text-align:left;white-space:pre}
+pre.code .del{color:var(--crit-ink)} pre.code .add{color:var(--good-ink)}
+.checks{list-style:none;margin:4px 0;padding:0;display:grid;gap:3px;font-size:12.5px}
+.checks li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:6px}
+.checks .ic{font-weight:700}
+.act{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;display:grid;gap:6px}
+.act .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.act .ttl{font-weight:600;font-size:12.5px;flex:1 1 180px;min-width:0}
+.act.done{background:var(--good-tint);border-color:var(--good)}
+.act.auto{background:var(--surface-2)}
+details.how{margin-top:8px;font-size:12.5px}
+details.how summary{cursor:pointer;color:var(--accent)}
+.tl-list{list-style:none;margin:0;padding:0;display:grid;gap:0;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.tl-list li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.tl-list li:last-child{border-bottom:0}
+.tl-list .t{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:11.5px}
+.kind{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;margin-left:6px}
+.kind i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.k-change{color:var(--accent)} .k-change i{background:var(--accent);transform:rotate(45deg)}
+.k-error{color:var(--crit-ink)} .k-error i{background:var(--crit)}
+.k-symptom{color:var(--serious-ink)} .k-symptom i{background:var(--serious)}
+.k-clear{color:var(--good-ink)} .k-clear i{background:var(--good)}
+.k-agent{color:var(--ink-2)} .k-agent i{background:var(--ink-2);border-radius:50%}
+.k-rca{color:var(--accent)} .k-rca i{background:var(--accent);border-radius:50%}
+.k-action{color:var(--accent)} .k-action i{background:var(--accent)}
+.k-human{color:var(--ink-3)} .k-human i{background:var(--ink-3)}
+.src{color:var(--ink-3);font-size:11.5px}
+.tl-list li.human{background:var(--surface-2)}
+.foot{margin-top:14px;color:var(--ink-3);font-size:12px;line-height:1.6}
+
+@media (max-width: 1100px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width: 980px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;max-height:none}
+  .pane{max-height:none}
+  .mapgrid{min-width:1040px}
+}
+@media (max-width: 560px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi .v{font-size:19px}
+  .kpi:last-child{grid-column:1 / -1}
+  .brand small{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .flow{animation:none;display:none}
+  .map[data-layer="traffic"] .st-crit .pulse{animation:none}
+  *{transition:none!important}
+}
+</style>
+<!-- BEGIN-SKELETON-BODY -->
+</head>
+<body>
+<!-- END-SKELETON-BODY-OPEN -->
+<div class="root" dir="rtl" lang="he">
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">B</div>
+        <div><h1>Better HQ ארגוני</h1><small>חדר בקרה לכל שרשרת המערכות · נתוני דמה</small></div>
+      </div>
+      <span class="clock" id="clock" aria-label="שעון סימולציה">08:02:00</span>
+      <span class="pill" id="status" aria-live="polite"><i></i>שגרה · אין תקלה פעילה</span>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="שכבת תצוגה">
+        <button type="button" id="layer-traffic" data-layer="traffic" aria-pressed="true">תעבורה ותקלות</button>
+        <button type="button" id="layer-cmdb" data-layer="cmdb" aria-pressed="false">פערי CMDB</button>
+        <button type="button" id="layer-cov" data-layer="cov" aria-pressed="false">כיסוי correlation</button>
+      </div>
+      <button type="button" class="btn primary" id="run">הפעלת תרחיש: תקלת API Connect</button>
+    </div>
+  </header>
+<div class="app">
+
+  <section class="kpis" aria-label="מדדים ארגוניים">
+    <div class="kpi"><div class="k">רכיבים שזוהו</div><div class="v">214</div><div class="s">3 חדשים השבוע · במפה מוצגים 21</div></div>
+    <div class="kpi"><div class="k">קשרים עם ראיות</div><div class="v">612</div><div class="s">ועוד 148 משוערים</div></div>
+    <div class="kpi"><div class="k">פערים מול CMDB</div><div class="v">37</div><div class="s">12 חדשים מהשבוע שעבר</div></div>
+    <div class="kpi"><div class="k">קשרים עם correlation ID</div><div class="v">41%</div><div class="s">השאר מוסקים מ-IP וזמן</div></div>
+    <div class="kpi" id="kpi-root"><div class="k">זמן עד שורש משוער</div><div class="v" id="kpi-root-v">—</div><div class="s" id="kpi-root-s">אין תקלה פעילה</div></div>
+  </section>
+
+  <div class="main">
+    <section class="card" aria-label="מפת השרשרת">
+      <div class="maphead">
+        <h2>שרשרת המערכות, מבחוץ פנימה</h2>
+        <span class="hint">לחיצה על רכיב או על קשר פותחת פירוט. הנקודות הנעות הן הסוכנים.</span>
+      </div>
+      <div class="mapscroll">
+        <div class="mapgrid">
+          <div class="lanes" id="lanes" aria-hidden="true"></div>
+          <svg class="map" id="map" viewBox="0 0 1200 704" data-layer="traffic" role="group" aria-label="מפת רכיבים וקשרים">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--edge)"/></marker>
+              <marker id="arr-crit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--crit)"/></marker>
+              <marker id="arr-gap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--gap)"/></marker>
+              <marker id="arr-key" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--accent)"/></marker>
+            </defs>
+            <g id="g-bands"></g><g id="g-groups"></g><g id="g-edges"></g><g id="g-flow"></g><g id="g-hit"></g><g id="g-nodes"></g><g id="g-agents"></g><g id="g-tip"></g>
+          </svg>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside class="card panel" aria-label="סוכנים, פירוט ותקלה">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-agents" aria-selected="true" aria-controls="pane-agents">סוכנים</button>
+        <button class="tab" role="tab" id="tab-detail" aria-selected="false" aria-controls="pane-detail">פירוט</button>
+        <button class="tab" role="tab" id="tab-incident" aria-selected="false" aria-controls="pane-incident">תקלה <span class="dot" id="inc-dot" hidden></span></button>
+      </div>
+      <section class="pane" id="pane-agents" role="tabpanel" aria-labelledby="tab-agents">
+        <h3>הסוכנים במשמרת</h3>
+        <ul class="roster" id="roster"></ul>
+        <h3>שאלו את הסוכנים</h3>
+        <div class="chips" id="asks"></div>
+        <h3>מה קורה עכשיו</h3>
+        <ul class="feed" id="feed"></ul>
+      </section>
+      <section class="pane" id="pane-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
+        <div class="empty" id="detail-empty">בחרו רכיב או קשר במפה כדי לראות מאיפה מגיעים הלוגים, אילו מפתחות קורלציה יש, מה השתנה ומי מדבר איתו.</div>
+        <div id="detail"></div>
+      </section>
+      <section class="pane" id="pane-incident" role="tabpanel" aria-labelledby="tab-incident" hidden>
+        <div id="inc-empty" class="empty">
+          אין תקלה פעילה. התרחיש מדמה תקלה אמיתית מהסוג שתואר בבריף: שינוי ב-API Connect שהמיר מזהה חשבון ממחרוזת למספר וגרם לשגיאות בכל הארגון.
+          <div style="margin-top:12px"><button type="button" class="btn primary" id="run2">הפעלת התרחיש</button></div>
+        </div>
+        <div id="inc" hidden>
+          <div class="inc-head">
+            <h4>INC-2291 · שגיאות בשירותי חשבונות</h4>
+            <span class="tag crit" id="inc-sev">חומרה 2</span>
+          </div>
+          <div class="impact">
+            <div><b id="imp-start">—</b><span>שגיאה ראשונה</span></div>
+            <div><b id="imp-comp">0</b><span>רכיבים מושפעים</span></div>
+            <div><b id="imp-failed">0</b><span>בקשות שנכשלו</span></div>
+          </div>
+          <svg class="ruler" id="ruler" viewBox="0 0 352 64" aria-label="ציר זמן מקוצר"></svg>
+          <div id="rca-slot"></div>
+          <h3>ציר זמן אחד</h3>
+          <ul class="tl-list" id="tl"></ul>
+          <div style="margin-top:12px"><button type="button" class="btn" id="reset">איפוס התרחיש</button></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <p class="foot">כל השמות, הכתובות, המספרים וקטעי הקוד בדף הם נתוני דמה להמחשה. המטרה: להראות איך נראית מפה שנבנית מהלוגים, איך סוכנים מסבירים תקלה, ואיך פעולה עוברת דרך אישור של איש פיקוח.</p>
+</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = s => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + (x || 0); };
+const fmt = (t, sec = true) => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60; const p = n => String(n).padStart(2, '0'); return sec ? `${p(h)}:${p(m)}:${p(x)}` : `${p(h)}:${p(m)}`; };
+const nf = new Intl.NumberFormat('he-IL');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ARR = ' \u200F\u2190\u200F ';
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- model ---------- */
+const W = 124, H = 46;
+const LANES = [
+  { y: 60,  name: 'ערוצים', sub: 'WEB · APP · BR' },
+  { y: 176, name: 'כניסה', sub: 'WAF · LB' },
+  { y: 292, name: 'אינטגרציה', sub: 'APIC · WAS' },
+  { y: 408, name: 'פנימי', sub: 'OCP · IIS' },
+  { y: 524, name: 'ליבה ותורים', sub: 'MQ · CICS · CORE' },
+  { y: 640, name: 'נתונים', sub: 'DB2 · SQL' }
+];
+const col = c => 75 + (c - 1) * 150;
+const M = (lane, x, name, sub, d) => Object.assign({ lane, x, name, sub }, d);
+const NODES = {
+  web:      M(0, col(4), 'אתר הבנק', 'WEB · אונליין', { owner: 'דיגיטל', cmdb: ['רשום', 'CI-10021'], cov: 1, logs: ['logs-imperva.cloudwaf-*', 'Instana EUM (website)'], keys: [['session id', true], ['traceparent', false]], repos: ['GitLab · digital/online-web'], changes: [['אתמול 17:40', 'פריסת 4.18.2 · pipeline #9921']], notes: [['carto', 'כל התעבורה לאתר עוברת דרך Imperva. לא נמצאו עקיפות.']] }),
+  mobile:   M(0, col(5), 'אפליקציה', 'APP · iOS/Android', { owner: 'דיגיטל', cmdb: ['רשום', 'CI-10022'], cov: 1, logs: ['logs-imperva.cloudwaf-*', 'Instana EUM (mobile)'], keys: [['device id', true], ['traceparent', false]], repos: ['GitLab · digital/mobile-app'], changes: [], notes: [['watch', 'זמן תגובה חציוני 410ms, בתוך הטווח הרגיל לשעה הזו.']] }),
+  branch:   M(0, 1050, 'עמדות סניף', 'BR · כ-1,900 עמדות', { owner: 'מערך סניפים', cmdb: ['רשום', 'CI-GRP-0300'], cov: 1, logs: ['logs-windows.forwarded-*'], keys: [['user id', true], ['correlation id', false]], repos: ['—'], changes: [], notes: [['carto', 'העמדות פונות גם ל-IIS-BR02 וגם ישירות לסניפית פלוס.']] }),
+  imperva:  M(1, col(4), 'Imperva', 'WAF · Cloud', { owner: 'אבטחת מידע', cmdb: ['רשום', 'CI-SEC-0042'], cov: 1, logs: ['logs-imperva.cloudwaf-*'], keys: [['incap request id', true], ['X-Forwarded-For', true]], repos: ['קונפיג אצל הספק'], changes: [['לפני 6 ימים', 'עדכון חוקי bot protection']], notes: [['inv', 'כמות החסימות לשעה זהה לממוצע של 4 השבועות האחרונים.']] }),
+  f5:       M(1, col(5), 'F5 LTM', 'LB · איזון עומסים', { owner: 'תקשורת', cmdb: ['רשום', 'CI-NET-0110'], cov: 1, logs: ['logs-f5_bigip.log-*'], keys: [['X-Forwarded-For', true], ['X-Request-ID', false]], repos: ['iRules · Git (תקשורת)'], changes: [], notes: [['carto', 'SNAT מסתיר את כתובת הלקוח. משתמשים ב-X-Forwarded-For כדי לחבר.']] }),
+  rawapi:   M(2, col(2), 'APIs ישירים', 'API · לא עטוף', { owner: 'פיתוח ערוצים', cmdb: ['חלקי', 'CI-API-077', 'אין בעלים רשום'], cov: 2, logs: ['logs-nginx.access-*', 'traces-apm-*'], keys: [['trace.id (APM)', true], ['correlation id', false]], repos: ['GitLab · channels/direct-api'], changes: [], notes: [['audit', 'רשום ב-CMDB כמי שפונה ל-WebSphere, אבל פנייה כזו לא נצפתה 30 יום.']] }),
+  apic:     M(2, col(4), 'API Connect', 'APIC · DataPower v10', { owner: 'צוות אינטגרציה', cmdb: ['רשום', 'CI-INT-0001'], cov: 3, logs: ['apic-analytics-*', 'logs-datapower.gw-*'], keys: [['global_transaction_id', true], ['traceparent', false]], repos: ['GitLab · integration/apic-products'], changes: [['לפני 3 ימים', 'payments-api 1.9.0 פורסם ל-prod']], notes: [['carto', 'צומת מרכזי: 4 קשרים יוצאים ו-2 נכנסים במפה הזו, 61 בארגון כולו.']] }),
+  was:      M(2, col(6), 'WebSphere', 'WAS · גישה למיינפריים', { owner: 'צוות מיינפריים', cmdb: ['רשום', 'CI-MF-0210'], cov: 1, logs: ['logs-websphere.systemout-*'], keys: [['correlation id', false]], repos: ['ClearCase · VOB /mf_bridge'], changes: [], notes: [['carto', 'הקשר ל-CICS מוסק מקונפיגורציית CICS TG ומכתובות IP. אין trace.']] }),
+  profile:  M(3, col(1), 'customer-profile', 'OCP · prd-a', { owner: 'צוות לקוח', cmdb: ['רשום', 'CI-OCP-1402'], cov: 3, logs: ['traces-apm-*', 'logs-kubernetes.container_logs-*'], keys: [['x-correlation-id', true], ['trace.id', true]], repos: ['GitLab · core-svc/customer-profile'], changes: [['לפני 9 ימים', 'גרסה 2.4.0']], notes: [] }),
+  account:  M(3, col(2), 'account-details', 'OCP · prd-a', { owner: 'צוות חשבונות', cmdb: ['רשום', 'CI-OCP-1407'], cov: 3, logs: ['traces-apm-*', 'logs-kubernetes.container_logs-*'], keys: [['x-correlation-id', true], ['trace.id', true]], repos: ['GitLab · core-svc/account-details'], changes: [['אתמול 22:10', 'הגדלת replicas מ-4 ל-6']], notes: [['watch', 'p95 בשגרה: 120ms.']] }),
+  payments: M(3, col(3), 'payments', 'OCP · prd-a', { owner: 'צוות תשלומים', cmdb: ['רשום', 'CI-OCP-1410'], cov: 2, logs: ['traces-apm-*', 'logs-kubernetes.container_logs-*'], keys: [['x-correlation-id', true], ['trace.id', false]], repos: ['Azure DevOps · Payments/payments-svc'], changes: [['לפני 3 ימים', 'פריסת 1.9.0 · release #311']], notes: [] }),
+  acctsync: M(3, col(4), 'acct-sync', 'OCP · צרכן MQ', { owner: 'צוות חשבונות', cmdb: ['רשום', 'CI-OCP-1419'], cov: 2, logs: ['logs-kubernetes.container_logs-*'], keys: [['MQMD CorrelId', true], ['x-correlation-id', false]], repos: ['GitLab · core-svc/acct-sync'], changes: [], notes: [] }),
+  iisweb:   M(3, col(5), 'IIS-WEB01', 'IIS · מידע לאתר', { owner: 'דיגיטל', cmdb: ['רשום', 'CI-WIN-2201'], cov: 1, logs: ['logs-iis.access-*', 'logs-iis.error-*'], keys: [['c-ip', true], ['correlation id', false]], repos: ['TFS · $/WebInfo'], changes: [], notes: [['audit', 'פונה ל-IIS-BR02 בפורט 443. הקשר לא רשום ב-CMDB.']] }),
+  iisbr:    M(3, col(7), 'IIS-BR02', 'IIS · אפליקציות סניף', { owner: 'מערך סניפים', cmdb: ['רשום', 'CI-WIN-2240'], cov: 1, logs: ['logs-iis.access-*'], keys: [['c-ip', true], ['correlation id', false]], repos: ['Azure DevOps · Branch/BranchApps'], changes: [['לפני שבועיים', 'עדכון ‎.NET runtime']], notes: [] }),
+  mq:       M(4, col(4), 'IBM MQ', 'MQ · QM_PRD1', { owner: 'צוות MQ', cmdb: ['רשום', 'CI-MQ-0003'], cov: 2, logs: ['logs-ibmmq.errorlog-*', 'metrics-ibmmq.*'], keys: [['MQMD MsgId / CorrelId', true]], repos: ['הגדרות MQSC · Git (תשתיות)'], changes: [], notes: [['carto', 'לפי handles פתוחים, 3 אפליקציות כותבות ל-ACC.UPDATE.REQ.']], metric: 'dlq' }),
+  cics:     M(4, col(6), 'CICS', 'CICS · CICSPRD1', { owner: 'צוות מיינפריים', cmdb: ['רשום', 'CI-MF-0001'], cov: 1, logs: ['SMF 110 (לבדוק אם נשלח ל-Elastic)', 'logs-cics.msgusr-*'], keys: [['task number', true], ['correlation id', false]], repos: ['קוד מיינפריים · Endevor (לבדוק)'], changes: [], notes: [['carto', 'אין trace. הקשרים ל-CICS מוסקים מזמן, משם תוכנית ומכתובת.']] }),
+  snifit:   M(4, col(8), 'סניפית פלוס', 'CORE · מערכת ליבה', { owner: 'מערכות ליבה', cmdb: ['רשום', 'CI-CORE-0001'], cov: 1, logs: ['logs-snifit.app-*'], keys: [['session id', true], ['correlation id', false]], repos: ['ClearCase · VOB /snifit_plus'], changes: [], notes: [] }),
+  db2ods:   M(5, col(2), 'DB2 · ODS', 'DB · LUW', { owner: 'DBA', cmdb: ['רשום', 'CI-DB-0410'], cov: 2, logs: ['logs-db2.diag-*'], keys: [['CLIENT_APPLNAME', true]], repos: ['—'], changes: [], notes: [['carto', 'זוהו 2 אפליקציות מחוברות לפי client info.']] }),
+  db2zos:   M(5, col(6), 'DB2 z/OS', 'DB · DSNP', { owner: 'DBA מיינפריים', cmdb: ['רשום', 'CI-DB-0001'], cov: 1, logs: ['SMF 101 (לבדוק)'], keys: [['correlation id (accounting)', true]], repos: ['—'], changes: [], notes: [] }),
+  sqlbr:    M(5, col(7), 'SQL-BR', 'SQL · Server 2019', { owner: 'DBA', cmdb: ['רשום', 'CI-DB-0520'], cov: 1, logs: ['logs-microsoft_sqlserver.log-*'], keys: [['program_name', true]], repos: ['—'], changes: [], notes: [['audit', 'חיבור קבוע מ-10.42.7.19, כתובת שלא מופיעה ב-CMDB.']] }),
+  ghost:    M(5, col(8), '10.42.7.19', '? · לא מזוהה', { owner: 'לא ידוע', cmdb: ['לא רשום', '—'], cov: 0, logs: ['נצפה רק בצד SQL-BR'], keys: [], repos: [], changes: [], notes: [['audit', 'חיבורי TDS רק בין 02:00 ל-03:00. כנראה job לילי. נשלחה שאלה לצוות DBA.']], ghost: true })
+};
+const NODE_IDS = Object.keys(NODES);
+NODE_IDS.forEach(id => { const n = NODES[id]; n.id = id; n.y = LANES[n.lane].y; n.status = 'ok'; n.hist = []; n.changed = false; });
+
+const EVID = {
+  apm:  ['Elastic APM', .9], corr: ['Correlation ID', .85], apic: ['API Connect analytics', .9], inst: ['Instana', .85],
+  waf:  ['לוגי Imperva/F5', .7], ip: ['כתובות IP בלוגים', .6], mq: ['MQ handles / לוגי אפליקציה', .8], db: ['חיבורי DB פעילים', .8],
+  code: ['סריקת קוד וקונפיג', .4], cmdb: ['CMDB', .3]
+};
+const E = (a, b, proto, ev, rpm, extra) => Object.assign({ a, b, proto, ev, rpm, cmdb: true }, extra);
+const EDGES = [
+  E('web', 'imperva', 'HTTPS', ['waf', 'cmdb'], 5200),
+  E('mobile', 'imperva', 'HTTPS', ['waf', 'cmdb'], 7400),
+  E('imperva', 'f5', 'HTTPS', ['waf', 'ip', 'cmdb'], 12600),
+  E('f5', 'apic', 'HTTPS', ['waf', 'apic', 'cmdb'], 9800),
+  E('f5', 'rawapi', 'HTTPS', ['ip', 'cmdb'], 1300),
+  E('f5', 'iisweb', 'HTTPS', ['ip', 'cmdb'], 1500),
+  E('branch', 'iisbr', 'HTTP (פנימי)', ['ip', 'cmdb'], 2100),
+  E('branch', 'snifit', 'TCP · לקוח סניפית', ['ip', 'cmdb'], 3900),
+  E('apic', 'account', 'REST', ['apic', 'corr', 'apm', 'cmdb'], 4100, { det: 'accounts-v2 · /accounts/{id}' }),
+  E('apic', 'payments', 'REST', ['apic', 'corr', 'cmdb'], 1200, { det: 'payments-api' }),
+  E('apic', 'profile', 'REST', ['apic', 'corr', 'apm', 'cmdb'], 2600, { det: 'customer-api' }),
+  E('apic', 'was', 'REST', ['apic', 'cmdb'], 600, { det: 'mf-legacy-api' }),
+  E('rawapi', 'profile', 'REST', ['apm', 'corr', 'cmdb'], 700),
+  E('rawapi', 'iisweb', 'REST', ['ip', 'cmdb'], 500),
+  E('was', 'cics', 'CICS TG (ECI)', ['ip', 'code', 'cmdb'], 600, { det: 'תוכניות ACCTINQ, CUSTINQ' }),
+  E('account', 'db2ods', 'JDBC', ['apm', 'db', 'cmdb'], 4300),
+  E('account', 'mq', 'MQ PUT', ['mq', 'apm', 'cmdb'], 900, { det: 'ACC.UPDATE.REQ' }),
+  E('mq', 'acctsync', 'MQ GET', ['mq', 'cmdb'], 900, { det: 'ACC.UPDATE.REQ' }),
+  E('acctsync', 'cics', 'CICS TG', ['code', 'ip', 'cmdb'], 900, { det: 'תוכנית ACCTUPD' }),
+  E('payments', 'mq', 'MQ PUT', ['mq', 'cmdb'], 400, { det: 'PAY.REQ' }),
+  E('mq', 'cics', 'MQ / CICS bridge', ['mq', 'cmdb'], 1300, { det: 'ערוץ QM_PRD1 ↔ QMZ1' }),
+  E('profile', 'db2ods', 'JDBC', ['apm', 'db', 'cmdb'], 3100),
+  E('iisbr', 'apic', 'REST', ['apic', 'ip', 'cmdb'], 1700, { det: 'accounts-v2, customer-api' }),
+  E('iisbr', 'sqlbr', 'TDS 1433', ['db', 'cmdb'], 2500),
+  E('iisweb', 'iisbr', 'REST 443', ['ip', 'code'], 140, { cmdb: false }),
+  E('snifit', 'cics', 'CICS', ['ip', 'cmdb'], 3600),
+  E('snifit', 'mq', 'MQ', ['mq', 'cmdb'], 800, { det: 'SNF.REQ' }),
+  E('cics', 'db2zos', 'DB2 attach', ['db', 'cmdb'], 5200),
+  E('ghost', 'sqlbr', 'TDS 1433', ['db', 'ip'], 12, { cmdb: false, det: 'רק בין 02:00 ל-03:00' }),
+  E('rawapi', 'was', 'לא ידוע', ['cmdb'], 0, { cmdb: 'only' })
+];
+EDGES.forEach((e, i) => {
+  e.id = 'e' + (i + 1);
+  e.conf = Math.round((1 - e.ev.reduce((p, k) => p * (1 - EVID[k][1]), 1)) * 100);
+  e.key = e.ev.some(k => k === 'apm' || k === 'corr' || k === 'apic');
+});
+const edgeById = Object.fromEntries(EDGES.map(e => [e.id, e]));
+const AGENTS = [
+  { id: 'chief', name: 'מנהל-על', ini: 'מ', role: 'מתאם, מדבר עם בני אדם' },
+  { id: 'carto', name: 'קרטוגרף', ini: 'ק', role: 'בונה את מפת התלויות' },
+  { id: 'watch', name: 'צופה', ini: 'צ', role: 'baseline, חריגות, חתימות שגיאה' },
+  { id: 'inv',   name: 'חוקר', ini: 'ח', role: 'ניתוח שורש לתקלה' },
+  { id: 'hist',  name: 'היסטוריון', ini: 'ה', role: 'שינויים, פריסות, קוד' },
+  { id: 'audit', name: 'רשם', ini: 'ר', role: 'השוואה מול CMDB' },
+  { id: 'oper',  name: 'אופרטור', ini: 'א', role: 'runbooks באישור פיקוח' }
+];
+const agentById = Object.fromEntries(AGENTS.map(a => [a.id, a]));
+
+/* ---------- state ---------- */
+const S = { mode: 'normal', layer: 'traffic', simT: T('08:02:00'), sel: null, incident: null, dlq: 0, dlqRate: 0, failed: 0, nextSample: 0, events: [], hlUntil: 0, tab: 'agents' };
+
+/* ---------- geometry ---------- */
+const sideOf = (e, end) => {
+  const a = NODES[e.a], b = NODES[e.b];
+  if (a.lane === b.lane) return Math.abs(a.x - b.x) <= 160 ? (end === 'a' ? (b.x > a.x ? 'R' : 'L') : (b.x > a.x ? 'L' : 'R')) : 'B';
+  const down = b.lane > a.lane; return end === 'a' ? (down ? 'B' : 'T') : (down ? 'T' : 'B');
+};
+(function assignPorts() {
+  const g = {};
+  EDGES.forEach(e => ['a', 'b'].forEach(end => { const n = NODES[e[end]], o = NODES[e[end === 'a' ? 'b' : 'a']]; const s = sideOf(e, end); (g[n.id + ':' + s] = g[n.id + ':' + s] || []).push({ e, end, ox: o.x, oy: o.y, s }); }));
+  Object.values(g).forEach(list => { list.sort((p, q) => p.ox - q.ox || p.oy - q.oy); const n = list.length, step = n > 1 ? Math.min(22, (W - 32) / (n - 1)) : 0; list.forEach((p, i) => { p.e['off_' + p.end] = (i - (n - 1) / 2) * step; p.e['side_' + p.end] = p.s; }); });
+})();
+const portPt = (n, side, off) => side === 'T' ? [n.x + off, n.y - H / 2] : side === 'B' ? [n.x + off, n.y + H / 2] : side === 'L' ? [n.x - W / 2, n.y] : [n.x + W / 2, n.y];
+const edgeD = e => {
+  const a = NODES[e.a], b = NODES[e.b];
+  const [x1, y1] = portPt(a, e.side_a, e.off_a), [x2, y2] = portPt(b, e.side_b, e.off_b);
+  if (e.side_a === 'L' || e.side_a === 'R') return `M${x1},${y1} L${x2},${y2}`;
+  if (e.side_a === 'B' && e.side_b === 'B') { const dip = Math.min(58, 22 + Math.abs(x2 - x1) * .07); return `M${x1},${y1} C${x1},${y1 + dip} ${x2},${y2 + dip} ${x2},${y2}`; }
+  const my = (y1 + y2) / 2; return `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+};
+
+/* ---------- render map ---------- */
+const map = $('#map');
+const G = { bands: $('#g-bands'), groups: $('#g-groups'), edges: $('#g-edges'), flow: $('#g-flow'), hit: $('#g-hit'), nodes: $('#g-nodes'), agents: $('#g-agents'), tip: $('#g-tip') };
+LANES.forEach((l, i) => { if (i % 2 === 0) svg('rect', { class: 'band', x: 0, y: l.y - 58, width: 1200, height: 116 }, G.bands); });
+const lanesEl = $('#lanes');
+LANES.forEach((l, i) => { const d = document.createElement('div'); d.className = 'lanelab'; d.style.top = (l.y / 704 * 100) + '%'; d.innerHTML = `<b><em>${i + 1}</em>${esc(l.name)}</b><span>${esc(l.sub)}</span>`; lanesEl.appendChild(d); });
+[[3, 1, 4, 'OpenShift · cluster prd-a'], [3, 5, 7, 'IIS · Windows farm']].forEach(([lane, c1, c2, label]) => {
+  const y = LANES[lane].y, x1 = col(c1) - W / 2 - 10, x2 = col(c2) + W / 2 + 10;
+  svg('rect', { class: 'grp', x: x1, y: y - 44, width: x2 - x1, height: 88, rx: 12 }, G.groups);
+  svg('text', { class: 'grp-lab', x: x1 + 10, y: y - 31 }, G.groups).textContent = label;
+});
+{ const x1 = col(6) - W / 2 - 10, x2 = col(6) + W / 2 + 10, y1 = LANES[4].y - 44, y2 = LANES[5].y + 52;
+  svg('rect', { class: 'grp', x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 12 }, G.groups);
+  svg('text', { class: 'grp-lab', x: x1 + 8, y: y2 - 6 }, G.groups).textContent = 'Mainframe z/OS'; }
+
+EDGES.forEach(e => {
+  const d = edgeD(e);
+  const cls = ['edge', e.cmdb === false ? 'gap' : '', e.cmdb === 'only' ? 'stale' : '', e.key ? 'key' : 'inf'].join(' ');
+  e.el = svg('path', { class: cls, d, 'data-id': e.id }, G.edges);
+  e.flow = svg('path', { class: 'flow' + (e.cmdb === 'only' ? ' stale' : ''), d }, G.flow);
+  e.flow.style.animationDuration = (1.1 + 2400 / (e.rpm + 600)).toFixed(2) + 's';
+  e.hit = svg('path', { class: 'edge-hit' + (e.cmdb === 'only' ? ' stale' : ''), d, 'data-id': e.id }, G.hit);
+  e.len = e.el.getTotalLength();
+  e.hit.addEventListener('click', ev => { ev.stopPropagation(); select('edge', e.id); });
+  e.hit.addEventListener('mouseenter', () => showEdgeTip(e));
+  e.hit.addEventListener('mouseleave', hideEdgeTip);
+});
+NODE_IDS.forEach(id => {
+  const n = NODES[id];
+  const g = svg('g', { class: 'node st-ok' + (n.ghost ? ' ghost' : '') + (n.cmdb[0] === 'חלקי' ? ' cmdb-part' : n.cmdb[0] === 'לא רשום' ? ' cmdb-none' : ''), transform: `translate(${n.x},${n.y})`, tabindex: 0, role: 'button', 'aria-label': `${n.name}, ${n.sub}` }, G.nodes);
+  svg('rect', { class: 'pulse', x: -W / 2, y: -H / 2, width: W, height: H, rx: 9, style: 'transform-box:fill-box;transform-origin:center' }, g);
+  svg('rect', { class: 'card', x: -W / 2, y: -H / 2, width: W, height: H, rx: 8 }, g);
+  const nm = svg('text', { class: 'nm', y: -3 }, g); nm.textContent = n.name;
+  n.subEl = svg('text', { class: 'sb', y: 14 }, g); n.subEl.textContent = n.sub;
+  const chip = svg('g', { class: 'stchip', transform: `translate(${W / 2 - 4},${-H / 2 + 4})` }, g);
+  svg('circle', { r: 8 }, chip); n.chipText = svg('text', {}, chip);
+  const chg = svg('g', { class: 'chg', transform: `translate(${-W / 2 + 6},${-H / 2 + 2})` }, g);
+  svg('path', { d: 'M0,-6 L6,0 L0,6 L-6,0 Z' }, chg);
+  n.el = g;
+  g.addEventListener('click', ev => { ev.stopPropagation(); select('node', id); });
+  g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select('node', id); } });
+});
+map.addEventListener('click', () => select(null));
+
+/* edge tooltip */
+const tip = svg('g', { class: 'etip', style: 'display:none' }, G.tip);
+const tipRect = svg('rect', { rx: 6, height: 24 }, tip);
+const tipText = svg('text', { y: 12 }, tip);
+function showEdgeTip(e) {
+  const p = e.el.getPointAtLength(e.len / 2);
+  tipText.textContent = `${e.proto} · ביטחון ${e.conf}%` + (e.cmdb === false ? ' · לא רשום ב-CMDB' : e.cmdb === 'only' ? ' · רק ב-CMDB' : '');
+  const w = tipText.getComputedTextLength() + 18;
+  tipRect.setAttribute('width', w); tipRect.setAttribute('x', -w / 2); tipText.setAttribute('x', 0);
+  tip.setAttribute('transform', `translate(${Math.min(1200 - w / 2 - 4, Math.max(w / 2 + 4, p.x))},${p.y - 30})`);
+  tip.style.display = '';
+}
+function hideEdgeTip() { tip.style.display = 'none'; }
+
+/* ---------- node status ---------- */
+const ST_LABEL = { ok: 'תקין', warn: 'אזהרה', serious: 'חמור', crit: 'קריטי', recover: 'מתאושש' };
+const ST_ICON = { ok: '', warn: '!', serious: '!', crit: '✕', recover: '↺' };
+function setStatus(id, st) {
+  const n = NODES[id]; n.status = st;
+  n.el.classList.remove('st-ok', 'st-warn', 'st-serious', 'st-crit', 'st-recover'); n.el.classList.add('st-' + st);
+  n.chipText.textContent = ST_ICON[st];
+  n.el.setAttribute('aria-label', `${n.name}, ${n.sub}, מצב: ${ST_LABEL[st]}`);
+  refreshEdges();
+}
+function refreshEdges() {
+  const bad = s => s !== 'ok' && s !== 'recover';
+  EDGES.forEach(e => { const hot = bad(NODES[e.a].status) && bad(NODES[e.b].status); e.el.classList.toggle('hot', hot); e.flow.classList.toggle('hot', hot); });
+}
+function setChanged(id, v) { NODES[id].changed = v; NODES[id].el.classList.toggle('changed', v); }
+
+/* ---------- layers ---------- */
+const LEGENDS = {
+  traffic: `<span><i class="ln"></i>קשר שנצפה</span><span><i class="ln" style="border-color:var(--crit)"></i>קשר בתקלה</span>
+    <span><i class="sw" style="background:var(--warn-tint);border-color:var(--warn)"></i>! אזהרה</span><span><i class="sw" style="background:var(--serious-tint);border-color:var(--serious)"></i>! חמור</span>
+    <span><i class="sw" style="background:var(--crit-tint);border-color:var(--crit)"></i>✕ קריטי</span><span><i class="sw" style="background:var(--good-tint);border-color:var(--good)"></i>↺ מתאושש</span>
+    <span><svg width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M0,-6 L6,0 L0,6 L-6,0 Z" style="fill:var(--accent)"/></svg>שינוי אחרון</span>`,
+  cmdb: `<span><i class="ln"></i>נצפה ורשום ב-CMDB</span><span><i class="ln" style="border-top:2px dashed var(--gap)"></i>נצפה, לא רשום</span>
+    <span><i class="ln" style="border-top:2px dotted var(--ink-3)"></i>רשום, לא נצפה 30 יום</span><span><i class="sw" style="border:2px dashed var(--gap)"></i>רכיב לא רשום</span><span><i class="sw" style="border-color:var(--gap)"></i>רשומה חלקית</span>`,
+  cov: `<span><i class="ln" style="border-color:var(--accent)"></i>מחובר לפי מפתח (trace / correlation / global tx)</span><span><i class="ln" style="border-top:2px dashed var(--edge)"></i>מוסק מ-IP, זמן או קוד</span>
+    <span class="mono">●●● מלא</span><span class="mono">●●○ חלקי</span><span class="mono">●○○ מוסק בלבד</span>`
+};
+const COV_TXT = ['○○○ אין', '●○○ מוסק', '●●○ חלקי', '●●● מלא'];
+function setLayer(l) {
+  S.layer = l; map.setAttribute('data-layer', l);
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === l)));
+  NODE_IDS.forEach(id => { const n = NODES[id]; n.subEl.textContent = l === 'cov' ? COV_TXT[n.cov] : l === 'cmdb' ? (n.cmdb[0] === 'רשום' ? n.cmdb[1] : n.cmdb[0]) : n.sub; });
+  $('#legend').innerHTML = LEGENDS[l];
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setLayer(b.dataset.layer)));
+
+/* ---------- agents ---------- */
+const bubG = svg('g', {}, G.agents);
+AGENTS.forEach((a, i) => {
+  a.slot = (i - 3) * 15;
+  a.node = pick(NODE_IDS.filter(id => id !== 'ghost'));
+  const n = NODES[a.node]; a.x = n.x + a.slot; a.y = n.y - H / 2 - 3;
+  a.g = svg('g', { class: 'agent' }, G.agents);
+  svg('circle', { class: 'ring', r: 13 }, a.g); svg('circle', { class: 'ag', r: 9.5 }, a.g);
+  svg('text', {}, a.g).textContent = a.ini;
+  a.segs = []; a.tasks = []; a.idleUntil = performance.now() + rnd(300, 2500); a.auto = true; a.activity = 'מתחיל סבב';
+  a.bub = svg('g', { class: 'bub', style: 'opacity:0' }, bubG); a.bubR = svg('rect', { rx: 6, height: 22 }, a.bub); a.bubT = svg('text', { y: 11 }, a.bub); a.bubUntil = 0;
+});
+const adj = {};
+EDGES.filter(e => e.cmdb !== 'only').forEach(e => { (adj[e.a] = adj[e.a] || []).push([e.b, e, false]); (adj[e.b] = adj[e.b] || []).push([e.a, e, true]); });
+function route(from, to) {
+  if (from === to) return [];
+  const prev = { [from]: null }, q = [from];
+  while (q.length) { const u = q.shift(); if (u === to) break; for (const [v, e, rev] of adj[u] || []) if (!(v in prev)) { prev[v] = [u, e, rev]; q.push(v); } }
+  if (!(to in prev)) return null;
+  const path = []; let c = to; while (prev[c]) { const [u, e, rev] = prev[c]; path.unshift({ e, rev, to: c }); c = u; } return path;
+}
+const park = (a, id) => { const n = NODES[id]; return [n.x + a.slot, n.y - H / 2 - 3]; };
+function edgeEndPt(e, rev, atStart) { const L = e.len; const d = (atStart ? (rev ? L : 0) : (rev ? 0 : L)); const p = e.el.getPointAtLength(d); return [p.x, p.y]; }
+function planTo(a, target, speed, viaEdge) {
+  let steps = viaEdge ? [{ e: viaEdge, rev: viaEdge.b === a.node, to: viaEdge.b === a.node ? viaEdge.a : viaEdge.b }] : route(a.node, target);
+  if (!steps) steps = [];
+  const segs = []; let cur = [a.x, a.y];
+  steps.forEach(s => { const st = edgeEndPt(s.e, s.rev, true); segs.push({ k: 'line', p0: cur, p1: st, len: Math.hypot(st[0] - cur[0], st[1] - cur[1]) }); segs.push({ k: 'path', e: s.e, rev: s.rev, len: s.e.len }); cur = edgeEndPt(s.e, s.rev, false); });
+  const dest = steps.length ? steps[steps.length - 1].to : target;
+  const pk = park(a, dest); segs.push({ k: 'line', p0: cur, p1: pk, len: Math.hypot(pk[0] - cur[0], pk[1] - cur[1]) });
+  a.segs = segs; a.si = 0; a.sd = 0; a.speed = speed || 150; a.dest = dest;
+  if (reduceMotion) { a.segs = []; a.x = pk[0]; a.y = pk[1]; a.node = dest; }
+}
+function say(a, text, ms = 2600) {
+  a.bubT.textContent = text; const w = a.bubT.getComputedTextLength() + 16;
+  a.bubR.setAttribute('width', w); a.bubR.setAttribute('x', -w / 2); a.bubW = w;
+  a.bubUntil = performance.now() + ms; a.bub.style.opacity = 1;
+}
+function assign(a, tasks, replace) { if (replace) { a.tasks = []; a.segs = []; } a.tasks.push(...tasks); a.idleUntil = 0; }
+function stepAgent(a, now, dt) {
+  if (a.segs.length && a.si < a.segs.length) {
+    let move = a.speed * dt;
+    while (move > 0 && a.si < a.segs.length) {
+      const s = a.segs[a.si], left = s.len - a.sd;
+      if (move >= left) { move -= left; a.si++; a.sd = 0; } else { a.sd += move; move = 0; }
+    }
+    if (a.si >= a.segs.length) { const last = a.segs[a.segs.length - 1]; a.x = last.p1[0]; a.y = last.p1[1]; a.segs = []; a.node = a.dest; arrive(a, now); }
+    else { const s = a.segs[a.si]; if (s.k === 'line') { const t = s.len ? a.sd / s.len : 1; a.x = s.p0[0] + (s.p1[0] - s.p0[0]) * t; a.y = s.p0[1] + (s.p1[1] - s.p0[1]) * t; } else { const p = s.e.el.getPointAtLength(s.rev ? s.len - a.sd : a.sd); a.x = p.x; a.y = p.y; } }
+    a.g.classList.add('busy');
+  } else {
+    a.g.classList.toggle('busy', now < a.idleUntil && !!a.current);
+    if (now >= a.idleUntil) {
+      if (!a.tasks.length && a.auto && S.mode !== 'off') routine(a);
+      const t = a.tasks.shift();
+      if (t) { a.current = t; a.activity = t.act || a.activity; planTo(a, t.to, t.speed, t.edge); if (!a.segs.length) arrive(a, now); }
+      else a.current = null;
+    }
+  }
+  a.g.setAttribute('transform', `translate(${a.x.toFixed(1)},${a.y.toFixed(1)})`);
+  if (a.bubUntil) {
+    if (now > a.bubUntil) { a.bub.style.opacity = 0; a.bubUntil = 0; }
+    else { const bx = Math.min(1200 - a.bubW / 2 - 2, Math.max(a.bubW / 2 + 2, a.x)); a.bub.setAttribute('transform', `translate(${bx.toFixed(1)},${(a.y - 34).toFixed(1)})`); }
+  }
+}
+function arrive(a, now) {
+  const t = a.current; if (!t) return;
+  if (t.say) say(a, t.say, t.sayMs);
+  if (t.log) addFeed(a.id, t.log);
+  if (t.then) t.then();
+  a.idleUntil = now + (t.dwell != null ? t.dwell : rnd(1200, 2600));
+  a.current = t.dwell === 0 ? null : t;
+  renderRoster();
+}
+let cartoN = 0;
+function routine(a) {
+  const nm = id => NODES[id].name;
+  const live = EDGES.filter(e => e.cmdb !== 'only');
+  if (a.id === 'carto') {
+    const e = Math.random() < .5 ? pick(live.filter(x => !x.key)) : pick(live); cartoN++;
+    a.tasks.push({ to: e.a, act: `בדרך לאמת ${nm(e.a)}${ARR}${nm(e.b)}`, dwell: 300 },
+      { edge: e, to: e.b, act: `מאמת ${nm(e.a)}${ARR}${nm(e.b)}`, say: `${e.proto} · ${e.ev.length} ראיות`, log: cartoN % 3 === 0 ? `אומת הקשר ${nm(e.a)}${ARR}${nm(e.b)} (${e.proto}). ${e.ev.length} ראיות, ביטחון ${e.conf}%.` : null });
+  } else if (a.id === 'watch') {
+    const id = pick(NODE_IDS.filter(x => x !== 'ghost'));
+    a.tasks.push({ to: id, act: `בודק baseline של ${nm(id)}`, say: NODES[id].status === 'ok' ? 'בטווח הרגיל' : 'חריג', speed: 170 });
+  } else if (a.id === 'hist') {
+    const id = pick(NODE_IDS.filter(x => NODES[x].repos.length && NODES[x].repos[0] !== '—'));
+    a.tasks.push({ to: id, act: `סורק שינויים ב-${NODES[id].repos[0].split(' · ')[0]}`, say: 'אין שינוי חדש', log: Math.random() < .2 ? `אין שינויים חדשים ב-${NODES[id].repos[0]} מאז הסריקה הקודמת.` : null });
+  } else if (a.id === 'audit') {
+    const e = pick(EDGES.filter(x => x.cmdb !== true));
+    const id = e.cmdb === 'only' ? e.a : (Math.random() < .5 ? e.a : e.b);
+    a.tasks.push({ to: id, act: `מתעד פער CMDB ב-${nm(id)}`, say: e.cmdb === 'only' ? 'רשום אך לא נצפה' : 'קשר לא רשום', dwell: 2600 });
+  } else if (a.id === 'inv') {
+    const id = pick(['apic', 'mq', 'payments', 'iisbr', 'account', 'cics']);
+    a.tasks.push({ to: id, act: `לומד תקלות עבר ב-${nm(id)}`, say: 'קורא post-mortem', dwell: 3200 });
+  } else if (a.id === 'chief') {
+    const id = pick(['apic', 'f5', 'mq', 'snifit', 'iisbr', 'account']);
+    a.tasks.push({ to: id, act: 'סבב בוקר', speed: 110, dwell: 4000 });
+  } else if (a.id === 'oper') {
+    const id = pick(['mq', 'apic', 'iisbr', 'acctsync']);
+    a.tasks.push({ to: id, act: `בודק runbooks של ${nm(id)}`, say: 'runbook מוכן', dwell: 3500 });
+  }
+}
+
+/* ---------- roster + feed ---------- */
+const roster = $('#roster');
+function renderRoster() {
+  roster.innerHTML = AGENTS.map(a => `<li><span class="disc" aria-hidden="true">${a.ini}</span><div><span class="nm">${esc(a.name)}</span> <span class="rl">· ${esc(a.role)}</span><span class="ac">${esc(a.activity)}</span></div></li>`).join('');
+}
+const feed = $('#feed');
+function addFeed(agentId, text, opts = {}) {
+  const a = agentById[agentId];
+  const li = document.createElement('li'); if (opts.cls) li.className = opts.cls;
+  li.innerHTML = `<span class="disc" aria-hidden="true">${a ? a.ini : '?'}</span><div><span class="t">${fmt(opts.t != null ? opts.t : S.simT, false)}</span>${opts.q ? `<span class="q">${esc(opts.q)}</span><br>` : ''}${a ? `<b>${esc(a.name)}:</b> ` : ''}${esc(text)}</div>`;
+  feed.prepend(li); while (feed.children.length > 40) feed.lastChild.remove();
+}
+[['07:31', 'watch', 'עדכנתי baseline לשעות הבוקר עבור 186 רכיבים.'],
+ ['07:45', 'hist', 'סיכום לילה: 6 פריסות, 2 שינויי קונפיג ופרסום אחד ב-API Connect.'],
+ ['07:52', 'audit', 'דוח פערים שבועי: 37 פערים מול CMDB, 12 מהם חדשים. נשלח לבעלי ה-CMDB.'],
+ ['07:58', 'carto', 'קשר חדש: IIS-WEB01' + ARR + 'IIS-BR02 (REST 443). 2 ראיות, לא רשום ב-CMDB.']
+].forEach(([t, a, x]) => addFeed(a, x, { t: T(t) }));
+
+/* ask the agents */
+const ASKS = [
+  { q: 'מה השתנה הבוקר?', run() {
+      if (S.incident) return ['hist', 'ב-08:12:04 פורסם retail-accounts 2.3.1 לקטלוג prod ב-API Connect (r.amar, commit a3f9c2e). זה השינוי היחיד בייצור מאז 22:10 אתמול.', ['apic']];
+      return ['hist', 'הבוקר לא נרשמו שינויים בייצור. השינוי האחרון: הגדלת replicas ב-account-details אתמול ב-22:10. לפני 3 ימים: payments 1.9.0 ופרסום payments-api ב-API Connect.', ['account', 'payments', 'apic']]; } },
+  { q: 'מי מדבר עם SQL-BR?', run() { return ['audit', 'שני רכיבים: IIS-BR02 (רשום ב-CMDB, ביטחון 86%) והכתובת 10.42.7.19, שלא מופיעה ב-CMDB ומתחברת רק בין 02:00 ל-03:00. ההנחה: job לילי. שאלתי את צוות ה-DBA.', ['sqlbr', 'iisbr', 'ghost']]; } },
+  { q: 'איפה חסר לנו correlation?', run() { setLayer('cov'); return ['carto', 'בשני שרתי ה-IIS, ב-WebSphere' + ARR + 'CICS ובסניפית. הצעד הזול ביותר: לרשום את ה-header X-Correlation-ID בלוג של IIS כשדה מותאם. זה שינוי קונפיג בלבד, בלי קוד.', ['iisweb', 'iisbr', 'was', 'cics', 'snifit']]; } }
+];
+const asks = $('#asks');
+ASKS.forEach(a => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = a.q; b.addEventListener('click', () => { const [ag, text, nodes] = a.run(); addFeed(ag, text, { q: a.q, cls: 'ans' }); highlight(nodes); const agent = agentById[ag]; assign(agent, [{ to: nodes[0], act: `עונה: ${a.q}`, say: 'הנה התשובה', dwell: 2500 }], true); agent.g.classList.add('flag'); setTimeout(() => agent.g.classList.remove('flag'), 6000); }); asks.appendChild(b); });
+function highlight(ids) {
+  const set = new Set(ids); map.classList.add('hl');
+  NODE_IDS.forEach(id => NODES[id].el.classList.toggle('hl', set.has(id)));
+  EDGES.forEach(e => { const on = set.has(e.a) && set.has(e.b); e.el.classList.toggle('hl', on); e.flow.classList.toggle('hl', on); });
+  S.hlUntil = performance.now() + 6500;
+}
+function clearHighlight() { map.classList.remove('hl'); S.hlUntil = 0; }
+
+/* ---------- tabs ---------- */
+function setTab(t) {
+  S.tab = t;
+  ['agents', 'detail', 'incident'].forEach(k => { $('#tab-' + k).setAttribute('aria-selected', String(k === t)); $('#pane-' + k).hidden = k !== t; });
+}
+['agents', 'detail', 'incident'].forEach(k => $('#tab-' + k).addEventListener('click', () => setTab(k)));
+
+/* ---------- selection + drill-down ---------- */
+function select(kind, id) {
+  NODE_IDS.forEach(n => NODES[n].el.classList.remove('sel')); EDGES.forEach(e => e.el.classList.remove('sel'));
+  S.sel = kind ? { kind, id } : null;
+  if (!kind) { renderDetail(); return; }
+  if (kind === 'node') NODES[id].el.classList.add('sel'); else edgeById[id].el.classList.add('sel');
+  renderDetail(); setTab('detail');
+}
+const metricOf = n => n.metric === 'dlq' ? { name: 'עומק ACC.UPDATE.DLQ', unit: 'הודעות', fmt: v => nf.format(Math.round(v)) } : { name: 'שיעור שגיאות', unit: '%', fmt: v => v.toFixed(1) + '%' };
+function renderDetail() {
+  const box = $('#detail'), empty = $('#detail-empty');
+  if (!S.sel) { box.innerHTML = ''; empty.hidden = false; return; }
+  empty.hidden = true;
+  if (S.sel.kind === 'node') {
+    const n = NODES[S.sel.id], m = metricOf(n);
+    const ins = EDGES.filter(e => e.b === n.id), outs = EDGES.filter(e => e.a === n.id);
+    const elink = e => `<li><button type="button" class="linkish" data-edge="${e.id}">${esc(NODES[e.a].name)}${ARR}${esc(NODES[e.b].name)}</button><span class="src">${esc(e.proto)} · ${e.cmdb === 'only' ? 'רק ב-CMDB' : e.conf + '%'}${e.cmdb === false ? ' · לא רשום' : ''}</span></li>`;
+    const cm = n.cmdb[0] === 'רשום' ? 'ok' : 'gap';
+    box.innerHTML = `
+      <div class="dtitle"><h4>${esc(n.name)}</h4><span class="tag ${n.status}" id="d-st">${ST_ICON[n.status] ? ST_ICON[n.status] + ' ' : ''}${ST_LABEL[n.status]}</span>${n.changed ? '<span class="tag" style="border-color:var(--accent);color:var(--accent)">◆ שינוי היום</span>' : ''}</div>
+      <div class="src" style="margin-top:2px">${esc(n.sub)} · שכבה ${n.lane + 1}: ${esc(LANES[n.lane].name)}</div>
+      <h3>${esc(m.name)} · 30 דקות אחרונות</h3>
+      <div id="d-spark"></div>
+      <h3>זהות ובעלות</h3>
+      <dl class="dl"><dt>בעלים</dt><dd>${esc(n.owner)}</dd><dt>CMDB</dt><dd><span class="tag ${cm}">${esc(n.cmdb[0])}</span> <span class="mono ltr">${esc(n.cmdb[1])}</span>${n.cmdb[2] ? ' · ' + esc(n.cmdb[2]) : ''}</dd>
+      <dt>קוד</dt><dd>${n.repos.length ? n.repos.map(r => `<span class="ltr">${esc(r)}</span>`).join('<br>') : '—'}</dd></dl>
+      <h3>מקורות לוגים</h3>
+      <ul class="list">${n.logs.map(l => `<li><span class="mono ltr">${esc(l)}</span></li>`).join('')}</ul>
+      <h3>מפתחות קורלציה</h3>
+      <ul class="list">${n.keys.length ? n.keys.map(([k, v]) => `<li><span class="${v ? 'yes' : 'no'}">${v ? '✓' : '✕'}</span><span class="mono ltr">${esc(k)}</span><span class="src">${v ? 'קיים בלוגים' : 'חסר'}</span></li>`).join('') : '<li class="src">אין. הרכיב מזוהה רק לפי כתובת IP.</li>'}</ul>
+      <h3>שינויים אחרונים</h3>
+      <ul class="list">${(n.changed ? [['היום 08:12', 'retail-accounts 2.3.1 פורסם ל-prod · r.amar']] : []).concat(n.changes).map(([w, t]) => `<li><span class="mono" style="min-width:86px">${esc(w)}</span><span>${esc(t)}</span></li>`).join('') || '<li class="src">לא נרשמו שינויים ב-30 הימים האחרונים.</li>'}</ul>
+      <h3>מי מדבר איתו (${ins.length} נכנסים, ${outs.length} יוצאים)</h3>
+      <ul class="list" style="gap:6px">${ins.concat(outs).map(elink).join('') || '<li class="src">אין קשרים ידועים.</li>'}</ul>
+      ${n.notes.length ? `<h3>הערות הסוכנים</h3>${n.notes.map(([a, t]) => `<div class="note"><span class="disc">${agentById[a].ini}</span><div><b>${esc(agentById[a].name)}:</b> ${esc(t)}</div></div>`).join('')}` : ''}`;
+    box.querySelectorAll('[data-edge]').forEach(b => b.addEventListener('click', () => select('edge', b.dataset.edge)));
+    drawSpark();
+  } else {
+    const e = edgeById[S.sel.id], A = NODES[e.a], B = NODES[e.b];
+    const cm = e.cmdb === true ? '<span class="tag ok">רשום</span>' : e.cmdb === false ? '<span class="tag gap">לא רשום · פער</span>' : '<span class="tag">רשום בלבד · לא נצפה 30 יום</span>';
+    box.innerHTML = `
+      <div class="dtitle"><h4>${esc(A.name)}${ARR}${esc(B.name)}</h4></div>
+      <div class="src" style="margin-top:2px">${esc(e.proto)}${e.det ? ' · ' + esc(e.det) : ''}</div>
+      <h3>ביטחון בקשר</h3>
+      ${e.cmdb === 'only' ? '<p class="src">אין ראיה מהלוגים. מקור יחיד: CMDB. מסומן לבדיקה מול הבעלים.</p>' : `<div class="confrow"><div class="meter"><i style="width:${e.conf}%"></i></div><b class="mono">${e.conf}%</b></div>`}
+      <h3>ראיות</h3>
+      ${e.ev.map(k => `<div class="ev"><span>${esc(EVID[k][0])}</span><span class="mono src">משקל ${EVID[k][1].toFixed(2)}</span></div>`).join('')}
+      <p class="src" style="margin-top:6px">ביטחון = 1 − Π(1 − משקל). ראיה אחת חזקה או כמה חלשות.</p>
+      <h3>פרטים</h3>
+      <dl class="dl"><dt>CMDB</dt><dd>${cm}</dd><dt>קורלציה</dt><dd>${e.key ? 'לפי מפתח (trace / correlation / global tx)' : 'מוסק מ-IP, זמן או קוד'}</dd>
+      <dt>נפח</dt><dd class="mono">${e.rpm ? nf.format(e.rpm) + ' לדקה' : '—'}</dd><dt>נצפה לאחרונה</dt><dd>${e.cmdb === 'only' ? 'לפני יותר מ-30 יום' : e.id === 'e29' ? 'הלילה, 02:47' : 'לפני פחות מדקה'}</dd></dl>
+      <h3>הצד השני</h3>
+      <ul class="list" style="gap:6px"><li><button type="button" class="linkish" data-node="${A.id}">${esc(A.name)}</button></li><li><button type="button" class="linkish" data-node="${B.id}">${esc(B.name)}</button></li></ul>`;
+    box.querySelectorAll('[data-node]').forEach(b => b.addEventListener('click', () => select('node', b.dataset.node)));
+  }
+}
+let sparkHover = null;
+function drawSpark() {
+  const host = $('#d-spark'); if (!host || !S.sel || S.sel.kind !== 'node') return;
+  const n = NODES[S.sel.id], m = metricOf(n), pts = n.hist.slice(-60);
+  const Wd = 320, Hd = 84, pl = 4, pr = 40, pt = 10, pb = 18;
+  const max = Math.max(n.metric === 'dlq' ? 50 : 2, ...pts.map(p => p[1])) * 1.15;
+  const t0 = S.simT - 1800, x = t => pl + (Math.max(t0, t) - t0) / 1800 * (Wd - pl - pr), y = v => pt + (1 - v / max) * (Hd - pt - pb);
+  const bad = n.status !== 'ok' && n.status !== 'recover';
+  let line = '', area = '';
+  if (pts.length) { line = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' '); area = line + ` L${x(pts[pts.length - 1][0]).toFixed(1)},${y(0)} L${x(pts[0][0]).toFixed(1)},${y(0)} Z`; }
+  const last = pts[pts.length - 1];
+  let hov = '';
+  if (sparkHover != null && pts.length) { const tt = t0 + (sparkHover - pl) / (Wd - pl - pr) * 1800; let best = pts[0]; pts.forEach(p => { if (Math.abs(p[0] - tt) < Math.abs(best[0] - tt)) best = p; });
+    const hx = x(best[0]); hov = `<line class="xh" x1="${hx}" x2="${hx}" y1="${pt}" y2="${Hd - pb}"/><circle cx="${hx}" cy="${y(best[1])}" r="3" style="fill:var(--ink)"/><text class="val" x="${Math.max(30, Math.min(Wd - pr - 30, hx))}" y="${pt - 1}" text-anchor="middle">${fmt(best[0], false)} · ${m.fmt(best[1])}</text>`; }
+  host.innerHTML = `<svg class="spark ${bad ? 'bad' : ''}" viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="${esc(m.name)}: ${last ? m.fmt(last[1]) : 'אין נתונים'}">
+    <line class="grid" x1="${pl}" x2="${Wd - pr}" y1="${y(0)}" y2="${y(0)}"/><line class="grid" x1="${pl}" x2="${Wd - pr}" y1="${y(max / 1.15)}" y2="${y(max / 1.15)}" stroke-dasharray="2 3"/>
+    <text class="ax" x="${Wd - pr + 4}" y="${y(max / 1.15) + 3}" text-anchor="start" direction="ltr">${m.fmt(max / 1.15)}</text>
+    <text class="ax" x="${Wd - pr + 4}" y="${y(0) + 3}" text-anchor="start" direction="ltr">0</text>
+    <text class="ax" x="${pl}" y="${Hd - 3}" direction="ltr" text-anchor="start">${fmt(t0, false)}</text><text class="ax" x="${Wd - pr}" y="${Hd - 3}" direction="ltr" text-anchor="end">${fmt(S.simT, false)}</text>
+    <path class="area" d="${area}"/><path class="line" d="${line}"/>
+    ${last ? `<circle class="endpt" cx="${x(last[0])}" cy="${y(last[1])}" r="4" style="fill:${bad ? 'var(--crit)' : 'var(--accent)'}"/>` : ''}
+    ${hov}</svg>`;
+  const s = host.querySelector('svg');
+  s.addEventListener('pointermove', ev => { const r = s.getBoundingClientRect(); sparkHover = (ev.clientX - r.left) / r.width * Wd; drawSpark(); });
+  s.addEventListener('pointerleave', () => { sparkHover = null; drawSpark(); });
+}
+
+/* ---------- metrics ---------- */
+function metricValue(n) {
+  if (n.metric === 'dlq') return S.dlq;
+  const base = { ok: .35, recover: 1.2, warn: 3.6, serious: 9, crit: 22 }[n.status];
+  return Math.max(0, base * rnd(.75, 1.25) + (n.status === 'ok' ? rnd(-.15, .15) : 0));
+}
+function seedHistory() { NODE_IDS.forEach(id => { const n = NODES[id]; n.hist = []; for (let t = S.simT - 1800; t <= S.simT; t += 30) n.hist.push([t, n.metric === 'dlq' ? 0 : Math.max(0, .35 * rnd(.6, 1.4))]); }); S.nextSample = S.simT + 30; }
+function sample() { NODE_IDS.forEach(id => { const n = NODES[id]; n.hist.push([S.simT, metricValue(n)]); if (n.hist.length > 140) n.hist.shift(); }); }
+
+/* ---------- scenario ---------- */
+const KIND = { change: 'שינוי', error: 'שגיאה', symptom: 'השפעה', clear: 'נשלל', agent: 'סוכן', rca: 'שורש', action: 'פעולה', human: 'התראה' };
+const marks = [];
+function tl(kind, src, text, t) {
+  t = t != null ? t : S.simT;
+  const li = document.createElement('li'); if (kind === 'human') li.className = 'human';
+  li.innerHTML = `<span class="t">${fmt(t)}</span><div><span class="kind k-${kind}"><i></i>${KIND[kind]}</span><span class="src">${esc(src)}</span><br>${esc(text)}</div>`;
+  const list = $('#tl'); list.appendChild(li); list.scrollTop = list.scrollHeight;
+  if (['change', 'error', 'rca', 'human', 'fix'].includes(kind)) { marks.push([kind, t]); }
+}
+const A = id => agentById[id];
+const go = (agentId, to, opts = {}) => assign(A(agentId), [Object.assign({ to, speed: opts.speed || 380, dwell: opts.dwell != null ? opts.dwell : 999999, act: opts.act }, opts)], true);
+function buildScenario() {
+  return [
+    { t: '08:12:04', fn() { setChanged('apic', true); tl('change', 'API Connect · GitLab pipeline #7310', 'retail-accounts 2.3.1 פורסם לקטלוג prod. שינוי: הפרמטר accountId הוגדר כ-integer.'); addFeed('hist', 'קלטתי שינוי בייצור: retail-accounts 2.3.1 (API Connect, prod).'); } },
+    { t: '08:14:31', fn() { setStatus('apic', 'crit'); openIncident(); tl('error', 'Elastic · apic-analytics-*', 'שגיאה ראשונה: Map policy · cannot convert "0012-4471-09" to integer (HTTP 500) ב-accounts-v2.'); A('watch').auto = false; go('watch', 'apic', { act: 'חתימת שגיאה חדשה ב-API Connect', say: 'חתימה חדשה', speed: 460 }); } },
+    { t: '08:15:10', fn() { setStatus('account', 'serious'); tl('symptom', 'Elastic APM · account-details', 'קפיצה בתשובות 404. DB2 ODS מחזיר SQLCODE +100 (רשומה לא נמצאה) למזהים בלי אפס מוביל.'); } },
+    { t: '08:15:40', fn() { tl('agent', 'צופה', 'נפתחה תקלה INC-2291: שני רכיבים חריגים בהפרש 39 שניות, קשר ישיר ביניהם בגרף.'); addFeed('watch', 'פתחתי את INC-2291 והעברתי לחוקר.'); A('chief').auto = false; go('chief', 'apic', { act: 'מתאם את INC-2291', say: 'INC-2291 נפתח', speed: 300 }); A('inv').auto = false; go('inv', 'imperva', { act: 'שולל את Imperva', say: 'חסימות כרגיל', speed: 460, sayMs: 3200 }); } },
+    { t: '08:16:05', fn() { tl('clear', 'Elastic · logs-imperva.*', 'Imperva: כמות החסימות ב-30 הדקות האחרונות זהה לממוצע. הבעיה לא בכניסה.'); go('inv', 'profile', { act: 'בודק שירות אחר שעובר ב-API Connect', say: 'customer-profile תקין', speed: 460, sayMs: 3200 }); } },
+    { t: '08:16:20', fn() { tl('clear', 'Elastic APM · customer-profile', 'customer-profile עובר באותו API Connect ותקין. הבעיה ממוקדת ב-accounts-v2 ולא בגייטוויי כולו.'); } },
+    { t: '08:16:40', fn() { setStatus('acctsync', 'serious'); tl('symptom', 'OpenShift · acct-sync', 'acct-sync דוחה הודעות: invalid account format. ההודעות עוברות ל-ACC.UPDATE.DLQ.'); S.dlqRate = 9; A('hist').auto = false; go('hist', 'apic', { act: 'מחפש שינוי בנתיב של accounts-v2', say: 'נמצא שינוי מ-08:12', speed: 460, sayMs: 3400 }); } },
+    { t: '08:16:50', fn() { tl('agent', 'היסטוריון', 'השינוי האחרון בנתיב: retail-accounts 2.3.1, commit a3f9c2e "map accountId as integer", MR !482. כותב: r.amar, צוות אינטגרציה.'); go('inv', 'snifit', { act: 'בודק נתיב שלא עובר ב-API Connect', say: 'סניפית' + ARR + 'CICS תקין', speed: 460, sayMs: 3200 }); } },
+    { t: '08:16:58', fn() { tl('clear', 'Elastic · logs-snifit.app-*', 'הנתיב סניפית' + ARR + 'CICS, בלי API Connect, תקין. ה-DB2 וה-mainframe לא הבעיה.'); } },
+    { t: '08:17:10', fn() { showRCA(); tl('rca', 'מנהל-על', 'שורש משוער: API Connect, retail-accounts 2.3.1. ביטחון 91%. הוצעו פעולות לאישור.'); addFeed('chief', 'יש שורש משוער ל-INC-2291: retail-accounts 2.3.1 ב-API Connect. ממתין לאישור איש פיקוח ל-rollback.');
+        $('#kpi-root-v').textContent = '2:39'; $('#kpi-root-s').textContent = 'דקות מהשגיאה הראשונה'; $('#kpi-root').classList.add('hot');
+        go('inv', 'apic', { act: 'מחכה לאימות אחרי rollback', speed: 420 }); A('carto').auto = false; go('carto', 'mq', { act: 'ממפה את רדיוס הפגיעה', say: 'רדיוס פגיעה: 7 רכיבים', speed: 300, sayMs: 3400 }); } },
+    { t: '08:17:12', fn() { tl('action', 'אופרטור · אוטומטי', 'בוצע אוטומטית (פעולה בסיכון נמוך שנלמדה): נפתח כרטיס ונשלחה הודעה לבעלים: אינטגרציה, חשבונות, סניפים.'); } },
+    { t: '08:17:30', fn() { setStatus('mq', 'warn'); tl('symptom', 'Elastic · metrics-ibmmq.*', 'ACC.UPDATE.DLQ: העומק עולה, כ-540 הודעות לדקה.'); A('oper').auto = false; go('oper', 'mq', { act: 'מכין redrive ל-DLQ', say: 'runbook מוכן', speed: 380 }); } },
+    { t: '08:18:05', fn() { setStatus('iisbr', 'serious'); tl('symptom', 'Elastic · logs-iis.access-*', 'IIS-BR02: שגיאות "חשבון לא נמצא" באפליקציית הסניף, דרך accounts-v2.'); } },
+    { t: '08:18:30', fn() { setStatus('branch', 'warn'); tl('symptom', 'מוקד תמיכה', 'עמדות סניף: פניות ראשונות למוקד התמיכה.'); } },
+    { t: '08:19:20', fn() { setStatus('web', 'warn'); setStatus('mobile', 'warn'); tl('symptom', 'Instana EUM', 'אתר ואפליקציה: 7% שגיאות בעמוד החשבונות.'); } },
+    { t: '08:19:50', fn() { setStatus('payments', 'warn'); tl('symptom', 'Elastic APM · payments', 'payments: כשלים בהעברות שמזהה החשבון שלהן מתחיל ב-0.'); } },
+    { t: '08:20:30', fn() { setStatus('mq', 'serious'); } },
+    { t: '08:21:00', fn() { tl('human', 'Instana · התראה לבני אדם', 'ההתראה הראשונה לבני אדם: slow calls ב-account-details. בלי ציר זמן, צוות OpenShift היה נקרא כאן, לכיוון הלא נכון.'); } }
+  ].map(e => ({ t: T(e.t), fn: e.fn, done: false, cascade: e.t >= '08:17:30' }));
+}
+function openIncident() {
+  S.incident = { start: T('08:14:31'), rollback: null, redrive: null, resolved: null };
+  $('#inc-empty').hidden = true; $('#inc').hidden = false; $('#inc-dot').hidden = false;
+  $('#imp-start').textContent = '08:14:31';
+  const st = $('#status'); st.className = 'pill crit'; st.innerHTML = '<i></i>תקלה פעילה · INC-2291';
+  setTab('incident');
+}
+const LEARN = '<p class="src" style="margin-top:8px">הפעולה הזו תיכנס להיסטוריה. אחרי 10 הרצות מאושרות בלי rollback, אפשר לסמן אותה כמועמדת להרצה אוטומטית.</p>';
+function showRCA() {
+  $('#rca-slot').innerHTML = `
+  <div class="rca">
+    <h5>שורש משוער: API Connect · retail-accounts 2.3.1</h5>
+    <div class="conf"><span>ביטחון</span><div class="meter"><i style="width:91%"></i></div><b class="mono">91%</b></div>
+    <p><span class="lab">מה קרה</span>הפרמטר accountId ב-accounts-v2 הוגדר כמספר. מזהים עם מקף נכשלים בהמרה (500), ומזהים עם אפס מוביל מאבדים אותו ולא נמצאים בהמשך (404).</p>
+    <p><span class="lab">מה השתנה ומי שינה</span>08:12:04 · פרסום retail-accounts 2.3.1 לקטלוג prod · commit <span class="mono">a3f9c2e</span> · MR !482 · r.amar (צוות אינטגרציה), אישר n.peretz.</p>
+    <pre class="code"><span>  parameters:</span>
+<span>    - name: accountId</span>
+<span>      in: path</span>
+<span class="del">-     schema: { type: string }</span>
+<span class="add">+     schema: { type: integer }</span></pre>
+    <span class="lab">למה זה השורש</span>
+    <ul class="checks">
+      <li><span class="ic yes">✓</span><span>השגיאה הראשונה הופיעה 2:27 דקות אחרי הפרסום, ב-API Connect עצמו.</span></li>
+      <li><span class="ic yes">✓</span><span>חתימת שגיאה חדשה, שלא נראתה ב-30 הימים האחרונים.</span></li>
+      <li><span class="ic yes">✓</span><span>כל הרכיבים שנפגעו נמצאים במעלה או במורד accounts-v2.</span></li>
+      <li><span class="ic yes">✓</span><span>customer-profile באותו גייטוויי תקין. סניפית ‏←‏ CICS תקין.</span></li>
+    </ul>
+    <span class="lab" style="margin-top:6px">נשלל</span>
+    <ul class="checks">
+      <li><span class="ic src">–</span><span>account-details (OpenShift): מקבל מזהים שגויים. סימפטום.</span></li>
+      <li><span class="ic src">–</span><span>DB2 ODS: מחזיר "לא נמצא" כמו שצריך.</span></li>
+      <li><span class="ic src">–</span><span>MQ: ההודעות נדחות בגלל הפורמט. תוצאה.</span></li>
+      <li><span class="ic src">–</span><span>Imperva: אין שינוי בחסימות.</span></li>
+    </ul>
+    <details class="how"><summary>איך הסוכנים הגיעו לזה</summary>
+      <p class="src">שאילתה לדוגמה שהחוקר הריץ על Elastic (ES|QL, קריאה בלבד):</p>
+      <pre class="code">FROM apic-analytics-*
+| WHERE @timestamp >= "2026-12-03T08:00:00Z"
+    AND status_code >= 500
+| STATS first_seen = MIN(@timestamp), n = COUNT(*)
+    BY api_name, error_signature
+| SORT first_seen ASC
+| LIMIT 5</pre>
+      <p class="src">error_signature הוא שדה שהסוכן גוזר מהודעת השגיאה (תבנית בלי ערכים משתנים). אחר כך: השוואה מול 30 יום של חתימות, מעבר על הגרף שכן אחרי שכן, וחיפוש שינויים בחלון של שעתיים לפני השגיאה הראשונה.</p>
+    </details>
+  </div>
+  <h3>פעולות מוצעות</h3>
+  <div class="act" id="act1">
+    <div class="row"><span class="ttl">1. החזרת retail-accounts ל-2.3.0 (Supersede) בקטלוג prod</span><span class="tag crit">סיכון גבוה</span></div>
+    <div class="src">דורש אישור איש פיקוח. בעלים: צוות אינטגרציה.</div>
+    <div class="row"><button type="button" class="btn primary" id="ap1">אישור והפעלה</button><button type="button" class="btn" id="dr1" aria-expanded="false">הצגת dry-run</button></div>
+    <pre class="code" id="dry1" hidden>dry-run · apic.product.supersede
+catalog:  prod   (org: retail)
+from:     retail-accounts:2.3.1
+to:       retail-accounts:2.3.0
+subs:     14 אפליקציות יועברו אוטומטית
+verify:   5xx(accounts-v2) &lt; baseline × 1.2 תוך 10 דק'
+rollback: supersede חזרה ל-2.3.1</pre>
+  </div>
+  <div class="act" id="act2">
+    <div class="row"><span class="ttl">2. החזרת ההודעות מ-ACC.UPDATE.DLQ לתור המקורי, עם גיבוי</span><span class="tag warn">סיכון בינוני</span></div>
+    <div class="src" id="act2-note">יתאפשר אחרי שהשגיאות יחזרו לרמה הרגילה. לא מנקים את התור: מגבים ומעבירים.</div>
+    <div class="row"><button type="button" class="btn" id="ap2" disabled>אישור והפעלה</button><button type="button" class="btn" id="dr2" aria-expanded="false">הצגת dry-run</button></div>
+    <pre class="code" id="dry2" hidden>dry-run · mq.dlq.redrive
+browse:  ACC.UPDATE.DLQ   (דוגמה של 50 הודעות)
+backup:  → BHQ.BACKUP.INC2291
+move:    ACC.UPDATE.DLQ → ACC.UPDATE.REQ   (50 הודעות/שנייה)
+verify:  depth(DLQ) = 0 · errors(acct-sync) &lt; baseline × 1.2</pre>
+  </div>
+  <div class="act auto done">
+    <div class="row"><span class="ttl">3. פתיחת כרטיס ועדכון הבעלים</span><span class="tag ok">בוצע אוטומטית</span></div>
+    <div class="src">סיכון נמוך. נלמד אחרי 23 הרצות מאושרות.</div>
+  </div>`;
+  const tog = (b, p) => b.addEventListener('click', () => { const pre = $(p); pre.hidden = !pre.hidden; b.setAttribute('aria-expanded', String(!pre.hidden)); b.textContent = pre.hidden ? 'הצגת dry-run' : 'הסתרת dry-run'; });
+  tog($('#dr1'), '#dry1'); tog($('#dr2'), '#dry2');
+  $('#ap1').addEventListener('click', approveRollback);
+  $('#ap2').addEventListener('click', approveRedrive);
+}
+function approveRollback() {
+  if (!S.incident || S.incident.rollback) return;
+  const R = S.simT; S.incident.rollback = R;
+  S.events.forEach(e => { if (!e.done && e.cascade && e.t > R) e.done = true; });
+  if (R < T('08:21:00')) tl('agent', 'מנהל-על', 'Rollback אושר לפני שהופיעה התראה כלשהי לבני אדם.');
+  tl('action', 'איש פיקוח' + ARR + 'אופרטור', 'אושר: Supersede של retail-accounts ל-2.3.0 בקטלוג prod.');
+  const a1 = $('#act1'); a1.innerHTML = `<div class="row"><span class="ttl">1. החזרת retail-accounts ל-2.3.0</span><span class="tag">בביצוע</span></div><div class="src">אושר ב-${fmt(R)}. אופרטור מבצע ומאמת.</div>`;
+  go('oper', 'apic', { act: 'מבצע Supersede ל-2.3.0', say: 'מבצע rollback', speed: 460, sayMs: 3000 });
+  const later = (dt, fn) => S.events.push({ t: R + dt, fn, done: false });
+  later(30, () => { setStatus('apic', 'recover'); tl('action', 'אופרטור', 'Supersede הושלם. השגיאות ב-accounts-v2 יורדות.'); });
+  later(70, () => { ['account', 'iisbr', 'branch', 'web', 'mobile', 'payments', 'acctsync'].forEach(id => { if (NODES[id].status !== 'ok') setStatus(id, 'recover'); }); S.dlqRate = 0; });
+  later(110, () => { setStatus('apic', 'ok'); ['account', 'iisbr', 'branch', 'web', 'mobile', 'payments', 'acctsync'].forEach(id => { if (NODES[id].status !== 'ok') setStatus(id, 'ok'); }); setStatus('mq', 'warn');
+    tl('clear', 'חוקר · אימות', `השגיאות חזרו לרמה הרגילה. נשארו ${nf.format(Math.round(S.dlq))} הודעות ב-ACC.UPDATE.DLQ.`);
+    a1.className = 'act done'; a1.innerHTML = `<div class="row"><span class="ttl">1. החזרת retail-accounts ל-2.3.0</span><span class="tag ok">בוצע ואומת</span></div>${LEARN}`;
+    const b = $('#ap2'); b.disabled = false; b.classList.add('primary'); $('#act2-note').textContent = `${nf.format(Math.round(S.dlq))} הודעות ממתינות. לא מנקים את התור: מגבים ומעבירים.`;
+    go('inv', 'acctsync', { act: 'מאמת ש-acct-sync מקבל הודעות תקינות', say: 'צרכן תקין', speed: 380 }); });
+}
+function approveRedrive() {
+  if (!S.incident || !S.incident.rollback || S.incident.redrive) return;
+  const D = S.simT; S.incident.redrive = D; const start = S.dlq;
+  tl('action', 'איש פיקוח' + ARR + 'אופרטור', `אושר: גיבוי ל-BHQ.BACKUP.INC2291 והעברת ${nf.format(Math.round(start))} הודעות חזרה ל-ACC.UPDATE.REQ.`);
+  const a2 = $('#act2'); a2.innerHTML = `<div class="row"><span class="ttl">2. החזרת ההודעות מ-DLQ</span><span class="tag">בביצוע</span></div><div class="src">גיבוי, ואז העברה בקצב של 50 הודעות לשנייה.</div>`;
+  go('oper', 'mq', { act: 'מגבה ומעביר הודעות מ-DLQ', say: 'redrive בתהליך', speed: 460, sayMs: 3000 });
+  setStatus('mq', 'recover'); S.dlqRate = -start / 50;
+  S.events.push({ t: D + 50, done: false, fn() {
+    S.dlq = 0; S.dlqRate = 0; setStatus('mq', 'ok'); setChanged('apic', false);
+    const mins = Math.round((S.simT - S.incident.start) / 60);
+    tl('clear', 'אופרטור · אימות', `ACC.UPDATE.DLQ ריק ו-acct-sync תקין. INC-2291 נסגרה אחרי ${mins} דקות.`); marks.push(['fix', S.simT]);
+    a2.className = 'act done'; a2.innerHTML = `<div class="row"><span class="ttl">2. החזרת ההודעות מ-DLQ</span><span class="tag ok">בוצע ואומת</span></div>${LEARN}`;
+    S.incident.resolved = S.simT; const st = $('#status'); st.className = 'pill recover'; st.innerHTML = '<i></i>INC-2291 נסגרה'; $('#inc-dot').hidden = true; $('#inc-sev').className = 'tag ok'; $('#inc-sev').textContent = 'נסגרה';
+    addFeed('chief', `INC-2291 נסגרה. כתבתי טיוטת post-mortem והוספתי את התקלה לבסיס הידע של API Connect.`);
+    AGENTS.forEach(a => { a.auto = true; a.tasks = []; a.current = null; a.idleUntil = performance.now() + rnd(500, 3000); });
+    S.mode = 'normal'; $('#run').textContent = 'הפעלת התרחיש מחדש'; $('#run').disabled = false;
+  } });
+}
+function drawRuler() {
+  const r = $('#ruler'); const t0 = T('08:10:00'), t1 = Math.max(T('08:26:00'), S.simT + 60), X = t => 24 + (t - t0) / (t1 - t0) * 304;
+  let s = `<line class="base" x1="24" x2="328" y1="40" y2="40"/>`;
+  for (let t = t0; t <= t1; t += 300) s += `<line class="tk" x1="${X(t)}" x2="${X(t)}" y1="37" y2="43"/><text class="tl" x="${X(t)}" y="58">${fmt(t, false)}</text>`;
+  const lab = { change: 'שינוי', error: 'שגיאה', rca: 'שורש', human: 'Instana', fix: 'נסגר' };
+  marks.forEach(([k, t], i) => { const x = X(t); s += k === 'change' ? `<path class="m-change" d="M${x},33 l7,7 -7,7 -7,-7z"/>` : `<circle class="m-${k}" cx="${x}" cy="40" r="5.5"/>`; s += `<text class="ml" x="${x}" y="${i % 2 ? 26 : 16}">${lab[k]}</text>`; });
+  s += `<line class="now" x1="${X(S.simT)}" x2="${X(S.simT)}" y1="30" y2="50"/>`;
+  r.innerHTML = s;
+}
+function startScenario() {
+  if (S.mode === 'scenario') { setTab('incident'); return; }
+  resetScenario(true);
+  S.mode = 'scenario'; S.simT = T('08:11:40'); seedHistory();
+  S.events = buildScenario();
+  $('#run').textContent = 'התרחיש רץ…'; $('#run').disabled = true;
+  addFeed('chief', 'מתחילים תרחיש: הבוקר של תקלת API Connect.');
+  setTab('incident'); $('#inc-empty').hidden = true; $('#inc').hidden = false;
+}
+function resetScenario(silent) {
+  S.mode = 'normal'; S.incident = null; S.events = []; S.dlq = 0; S.dlqRate = 0; S.failed = 0; marks.length = 0;
+  NODE_IDS.forEach(id => { setStatus(id, 'ok'); setChanged(id, false); });
+  AGENTS.forEach(a => { a.auto = true; a.tasks = []; a.current = null; a.idleUntil = performance.now() + rnd(200, 1500); });
+  $('#tl').innerHTML = ''; $('#rca-slot').innerHTML = ''; $('#imp-start').textContent = '—'; $('#imp-comp').textContent = '0'; $('#imp-failed').textContent = '0';
+  $('#inc-sev').className = 'tag crit'; $('#inc-sev').textContent = 'חומרה 2';
+  $('#kpi-root-v').textContent = '—'; $('#kpi-root-s').textContent = 'אין תקלה פעילה'; $('#kpi-root').classList.remove('hot');
+  const st = $('#status'); st.className = 'pill'; st.innerHTML = '<i></i>שגרה · אין תקלה פעילה';
+  $('#inc-dot').hidden = true; $('#run').textContent = 'הפעלת תרחיש: תקלת API Connect'; $('#run').disabled = false;
+  if (!silent) { $('#inc').hidden = true; $('#inc-empty').hidden = false; S.simT = T('08:02:00'); seedHistory(); }
+}
+$('#run').addEventListener('click', startScenario);
+$('#run2').addEventListener('click', startScenario);
+$('#reset').addEventListener('click', () => resetScenario(false));
+
+/* ---------- main loop ---------- */
+function simSpeed() {
+  if (S.mode !== 'scenario') return 1;
+  if (S.simT < T('08:14:20')) return 30;
+  if (S.simT < T('08:17:40')) return 11;
+  return 22;
+}
+let last = performance.now(), uiAcc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const sp = simSpeed(); const dSim = dt * sp; S.simT += dSim;
+  if (S.dlqRate) S.dlq = Math.max(0, S.dlq + S.dlqRate * dSim);
+  if (S.incident && !S.incident.resolved) {
+    const rate = NODE_IDS.reduce((s, id) => s + ({ crit: 9, serious: 3, warn: 1 }[NODES[id].status] || 0), 0);
+    S.failed += rate * dSim;
+  }
+  for (const e of S.events) if (!e.done && e.t <= S.simT) { e.done = true; e.fn(); }
+  if (S.simT >= S.nextSample) { sample(); S.nextSample = S.simT + 30; }
+  AGENTS.forEach(a => stepAgent(a, now, dt));
+  if (S.hlUntil && now > S.hlUntil) clearHighlight();
+  uiAcc += dt;
+  if (uiAcc > .25) {
+    uiAcc = 0;
+    $('#clock').textContent = fmt(S.simT);
+    if (S.incident) {
+      $('#imp-failed').textContent = nf.format(Math.round(S.failed));
+      $('#imp-comp').textContent = NODE_IDS.filter(id => !['ok'].includes(NODES[id].status)).length;
+      drawRuler();
+    }
+    if (S.sel && S.sel.kind === 'node' && S.tab === 'detail') { const st = $('#d-st'), n = NODES[S.sel.id]; if (st) { st.className = 'tag ' + n.status; st.textContent = (ST_ICON[n.status] ? ST_ICON[n.status] + ' ' : '') + ST_LABEL[n.status]; } if (sparkHover == null) drawSpark(); }
+    renderRosterLite();
+  }
+  requestAnimationFrame(frame);
+}
+let rosterSig = '';
+function renderRosterLite() { const sig = AGENTS.map(a => a.activity).join('|'); if (sig !== rosterSig) { rosterSig = sig; renderRoster(); } }
+
+/* ---------- boot ---------- */
+const hdr = $('.top'), root = $('.root');
+const setHdr = () => root.style.setProperty('--hdr', hdr.getBoundingClientRect().height + 'px');
+if (window.ResizeObserver) new ResizeObserver(setHdr).observe(hdr); setHdr();
+const sc = $('.mapscroll'); if (sc.scrollWidth > sc.clientWidth + 4) sc.scrollLeft = -(sc.scrollWidth - sc.clientWidth) * .45;
+setLayer('traffic');
+seedHistory();
+renderRoster();
+requestAnimationFrame(frame);
+})();
+</script>
+<!-- BEGIN-SKELETON-BODY-CLOSE -->
+</body>
+</html>
