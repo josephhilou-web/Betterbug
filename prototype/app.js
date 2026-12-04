@@ -636,7 +636,7 @@ function palItems(q) {
   const m = s => !q || s.toLowerCase().includes(q);
   const out = [];
   const ask = ASK.filter(a => m(a.q)); if (ask.length) out.push({ h: 'שאלות לסוכנים' }, ...ask.map(a => ({ ico: 'מ', t: a.q, k: 'שאלה', ask: a })));
-  const nav = [['control', 'חדר בקרה'], ['incidents', 'תקלות'], ['actions', 'פעולות ואישורים'], ['entities', 'מפה ורכיבים'], ['changes', 'שינויים'], ['coverage', 'פערים וכיסוי'], ['agents', 'סוכנים'], ['sources', 'מקורות נתונים']].filter(([, t]) => m(t));
+  const nav = [['pulse', 'דופק הארגון · כל הארגון חי, עם מוזיקה'], ['control', 'חדר בקרה'], ['incidents', 'תקלות'], ['actions', 'פעולות ואישורים'], ['entities', 'מפה ורכיבים'], ['changes', 'שינויים'], ['coverage', 'פערים וכיסוי'], ['agents', 'סוכנים'], ['sources', 'מקורות נתונים']].filter(([, t]) => m(t));
   if (nav.length) out.push({ h: 'ניווט' }, ...nav.map(([h, t]) => ({ ico: '↵', t, k: 'מסך', go: h })));
   const ents = ENT.filter(e => m(e.name) || m(e.sub) || m(e.id)).slice(0, q ? 8 : 4); if (ents.length) out.push({ h: 'רכיבים' }, ...ents.map(e => ({ ico: '▢', t: e.name + ' · ' + e.sub, k: TEAMS[e.team], go: 'entity-' + e.id })));
   const inc = [...(S.inc && S.inc.status !== 'pending' ? [{ id: S.inc.id, title: S.inc.title }] : []), ...S.past].filter(i => m(i.id) || m(i.title)).slice(0, q ? 6 : 3);
@@ -687,7 +687,8 @@ const TOUR = [
   { v: 'changes', sel: '#chg-list', title: 'מה השתנה ומי שינה', text: 'פריסות, קונפיג ושינויי מיינפריים מכל המערכות, בציר אחד. לכל שינוי ציון סיכון, ומי כתב ומי אישר.' },
   { v: 'actions', sel: '#rb-grid', title: 'פעולות באישור', text: 'כל פעולה מוגדרת מראש עם dry-run ורמת סיכון. רק פעולות בסיכון נמוך שהצליחו 10 פעמים רצות לבד. ריקון תור חסום.' },
   { v: 'coverage', sel: '#gaps', title: 'פערים וכיסוי', text: 'מה נצפה ולא רשום, מה רשום ולא נצפה, ואיזה host לא מזוהה. כל שורה עם ראיה ובעלים.' },
-  { v: 'sources', sel: '#src-grid', title: 'מקורות, בקריאה בלבד', text: 'כל חיבור עם הרשאת קריאה משלו ותקציב שאילתות. Endevor ו-MQ ממתינים להרשאה, וזה מסומן.' }
+  { v: 'sources', sel: '#src-grid', title: 'מקורות, בקריאה בלבד', text: 'כל חיבור עם הרשאת קריאה משלו ותקציב שאילתות. Endevor ו-MQ ממתינים להרשאה, וזה מסומן.' },
+  { v: 'pulse', sel: '#pulse', title: 'ולסיום: דופק הארגון', text: 'כל 4,812 הרכיבים של הבנק במבט אחד, חיים. כל אור הוא בקשה, והמוזיקה נוצרת מהתעבורה. לחצו על הפעלת המוזיקה, ואז על תרחיש התקלה, ותשמעו את ההרמוניה משתנה.' }
 ];
 let TI = -1;
 function startTour() { TI = 0; $('#tour').classList.add('on'); tourShow(); }
@@ -728,7 +729,7 @@ $('#btn-search').addEventListener('click', openPalette);
 $('#btn-bell').addEventListener('click', openNotifs);
 $('#btn-tour').addEventListener('click', startTour);
 $('#btn-menu').addEventListener('click', () => $('#side').classList.toggle('open'));
-$('#btn-scn').addEventListener('click', () => { if (S.phase === 'incident') resetAll(); else { startScenario(); if (CUR.v !== 'control') go('control'); } });
+$('#btn-scn').addEventListener('click', () => { if (S.phase === 'incident') resetAll(); else { startScenario(); if (CUR.v !== 'control' && CUR.v !== 'pulse') go('control'); } });
 $('#banner-go').addEventListener('click', () => go('incident-inc-2291'));
 window.addEventListener('resize', () => { if (TI >= 0) tourShow(); });
 

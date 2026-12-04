@@ -44,7 +44,7 @@ const doneRow = a => `<div class="auto"><span class="st ok"><i></i></span><div><
 function welcome() {
   if (store.get('bhq-welcome')) return '';
   return `<section class="welcome" id="welcome"><div class="wtxt"><b>זה אב-טיפוס חי של Better HQ ארגוני.</b> הנתונים בדויים, אבל הכל עובד: הסוכנים זזים על המפה, כל רכיב וכל קשר נפתחים בלחיצה, ו-<kbd>⌘K</kbd> מחפש ועונה על שאלות. כדי להבין מהר: סיור של דקה, ואז תרחיש התקלה.</div>
-    <div class="wact"><button class="btn pri sm" id="w-tour">סיור מודרך</button><button class="btn sm" id="w-scn">הפעלת תרחיש תקלה</button><button class="ib" id="w-x" aria-label="סגירה">${X_ICON}</button></div></section>`;
+    <div class="wact"><button class="btn pri sm" id="w-tour">סיור מודרך</button><button class="btn sm" id="w-scn">הפעלת תרחיש תקלה</button><a class="btn sm" href="#pulse">דופק הארגון ♪</a><button class="ib" id="w-x" aria-label="סגירה">${X_ICON}</button></div></section>`;
 }
 function crKpis() {
   const bad = ENT.filter(e => e.status !== 'ok' && e.status !== 'recover').length;
@@ -97,7 +97,7 @@ VIEWS.control = {
     <div class="kpis" id="cr-kpis">${crKpis()}</div>
     <section class="card mapcard" id="map-card">
       <div class="ch"><h2>מפת המערכות</h2><div class="ticker" id="ticker" aria-live="polite">${tickerHtml()}</div>
-        <div class="end"><div class="seg" id="layers" role="group" aria-label="שכבת מפה">${[['traffic', 'מצב'], ['cmdb', 'מול CMDB'], ['cov', 'כיסוי']].map(([k, t]) => `<button data-l="${k}" aria-pressed="${S.layer === k}">${t}</button>`).join('')}</div></div></div>
+        <div class="end"><a class="btn ghost sm pv-link" href="#pulse" title="כל 4,812 הרכיבים, חיים, עם מוזיקה"><svg viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/></svg><span>כל הארגון</span></a><div class="seg" id="layers" role="group" aria-label="שכבת מפה">${[['traffic', 'מצב'], ['cmdb', 'מול CMDB'], ['cov', 'כיסוי']].map(([k, t]) => `<button data-l="${k}" aria-pressed="${S.layer === k}">${t}</button>`).join('')}</div></div></div>
       <div class="mapscroll" id="mapscroll"></div>
       <div class="legend" id="legend">${LEG[S.layer]}</div>
     </section>
