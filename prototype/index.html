@@ -1,0 +1,64 @@
+<title>Better HQ אב-טיפוס</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+
+<div class="root" dir="rtl" lang="he">
+<div class="app">
+  <aside class="side" id="side" aria-label="ניווט ראשי">
+    <a class="brand" href="#control"><span class="mk">B</span><span><b>Better HQ</b><small>ארגוני · אב-טיפוס</small></span></a>
+    <nav class="nav">
+      <h6>תפעול</h6>
+      <a href="#control" data-v="control"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>חדר בקרה</span></a>
+      <a href="#incidents" data-v="incidents"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span>תקלות</span><i class="bdg" id="b-inc"></i></a>
+      <a href="#actions" data-v="actions"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/><rect x="2.5" y="2.5" width="19" height="19" rx="4"/></svg><span>פעולות ואישורים</span><i class="bdg" id="b-act"></i></a>
+      <h6>הבנה</h6>
+      <a href="#entities" data-v="entities"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg><span>מפה ורכיבים</span></a>
+      <a href="#changes" data-v="changes"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2c4 1 7.4 2 7.6 3.3"/></svg><span>שינויים</span></a>
+      <a href="#coverage" data-v="coverage"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="M21 3l-9 9"/></svg><span>פערים וכיסוי</span></a>
+      <h6>מערכת</h6>
+      <a href="#agents" data-v="agents"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span>סוכנים</span></a>
+      <a href="#sources" data-v="sources"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg><span>מקורות נתונים</span></a>
+    </nav>
+    <div class="sfoot">
+      <div class="sys"><span class="dot"></span><b>קריאה בלבד</b><br>10 מקורות · 7 סוכנים · שום כתיבה ישירה למערכות</div>
+      <div class="me"><span class="av">דל</span><div><b>דנה לוי</b><small>איש פיקוח · משמרת בוקר</small></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="ib menu" id="btn-menu" aria-label="תפריט"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="ttl"><span class="crumb" id="ttl-c"></span><h1 id="ttl-h">חדר בקרה</h1></div>
+      <button class="search" id="btn-search" aria-label="חיפוש ושאלות לסוכנים"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>חיפוש, או שאלה לסוכנים</span><kbd>⌘K</kbd></button>
+      <span class="env"><i></i>ייצור · קריאה בלבד</span>
+      <span class="clock" title="שעון הסימולציה"><i></i><span id="clock-t">08:05:20</span><span class="spd" id="clock-s"></span></span>
+      <button class="btn scn" id="btn-scn"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg><span>הפעלת תרחיש תקלה</span></button>
+      <button class="btn ghost tourbtn" id="btn-tour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.4M12 16.8v.2"/></svg><span>סיור מודרך</span></button>
+      <button class="ib" id="btn-theme" aria-label="מצב בהיר או כהה"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button class="ib" id="btn-bell" aria-label="התראות"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="cnt" id="bell-n"></span></button>
+    </header>
+    <div class="banner" id="banner" hidden role="status"><span class="ic">!</span><p id="banner-t"></p><button class="btn sm" id="banner-go">לחדר התקלה</button></div>
+    <main id="view" class="view"></main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="פרטים"></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div class="pal" id="pal" role="dialog" aria-modal="true" aria-label="חיפוש">
+  <div class="palbox">
+    <div class="palin"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pal-in" placeholder="רכיב, תקלה, runbook, או שאלה כמו: מה השתנה הבוקר?" autocomplete="off" aria-label="חיפוש"><kbd>Esc</kbd></div>
+    <div class="palres" id="pal-res" role="listbox"></div>
+  </div>
+</div>
+<div class="tour" id="tour"><div class="hole"></div><div class="tc" role="dialog" aria-live="polite"></div></div>
+<div class="tipbox" id="tipbox"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
