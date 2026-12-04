@@ -159,6 +159,9 @@ GET /api/now/table/cmdb_rel_ci?sysparm_fields=parent,child,type&sysparm_limit=10
 | `service` | account-details | `service.name`, label של deployment, image |
 | `iis_site` / `app_pool` | IIS-BR02 / BranchApps | site name, host |
 | `host` | שרת | `host.name`, `host.ip`, FQDN |
+| `vm` | brapp-vm-01 | שם VM ב-vCenter, `guest.hostName`, `guest.ipAddress`, MoRef |
+| `esx_host` / `cluster` | esx-a03 / אשכול A | שם השרת הפיזי ב-vCenter, שם האשכול |
+| `lpar` | LPAR-PRD1 | שם LPAR ו-sysplex |
 | `mq_qmgr` / `mq_queue` | QM_PRD1 / ACC.UPDATE.REQ | שם QM, שם תור |
 | `cics_region` / `cics_program` | CICSPRD1 / ACCTINQ | applid, שם תוכנית/טרנזקציה |
 | `database` | DB2 ODS, SQL-BR | שם instance/subsystem, DSN |
@@ -238,8 +241,68 @@ FROM logs-iis.access-*
 | **DB2 z/OS** | נתוני accounting (SMF 101) עם client info | זיהוי אפליקציות שמגיעות דרך JDBC, אם הן מגדירות client info |
 | **OpenShift** | Network Observability Operator, אם מותקן (flow logs) | תעבורה בין pods ולכתובות חיצוניות |
 | **רשת** | לוגי firewall או NetFlow, אם נשלחים ל-Elastic | קשרים בין שרתים שאין להם לוגים בכלל |
+| **VMware vCenter** | מלאי (VM, שרת פיזי, אשכול) ו-PerformanceManager | מי רץ על איזה שרת פיזי, CPU ו-CPU Ready (ראו 3.5) |
 
-### 3.5 השוואה מול CMDB
+### 3.5 שכבת התשתית: VMs, שרתים פיזיים ו-CPU
+
+יש תקלות שלא משאירות שום סימן בגרף הקריאות. דוגמה: שותף Open Banking מתחיל למשוך יתרות בלולאה, והתעבורה ל-API Connect קופצת פי 4. ה-gateways של API Connect רצים על VMs, וה-VMs האלה יושבים על אותו שרת פיזי (ESX) כמו ה-VMs של IIS-BR02, אפליקציות הסניפים. ה-gateways אוכלים את ה-CPU של השרת, וה-VMs של הסניפים מחכים לתורם. הסניפים איטיים, בלי אף שגיאה בלוגים, ולפי ה-traces רק חלק קטן מהזמן הוא המתנה ל-API Connect. רק שכבת התשתית מסבירה את זה: "שכן רועש" על אותו שרת.
+
+שכבה זו לא מתריעה בעצמה. CPU של שרת פיזי לבד לא אומר הרבה, והמיינפריים עובד כרגיל ב-60% עד 70%. היא שכבת הקשר: כשמשהו איטי ואין לו הסבר בגרף הקריאות, החוקר בודק על מה הוא רץ ומי עוד יושב שם.
+
+**מקור:** VMware vCenter, בתפקיד Read-Only (כולל הרשאה לקרוא נתוני ביצועים). שתי דרכים:
+
+1. אם כבר יש ייצוא ל-Elastic (האינטגרציה VMware vSphere של Elastic Agent, או המודול vsphere של Metricbeat), קוראים משם.
+2. אחרת, ה-cartographer שואל את ה-vSphere API ישירות: מלאי כל 15 דקות, ו-PerformanceManager ב-realtime (דגימה כל 20 שניות) רק לשרתים שמעניינים אותנו ברגע נתון.
+
+**מה אוספים:**
+
+| נתון | מאיפה | למה |
+|---|---|---|
+| VM ‏←‏ שרת פיזי ‏←‏ אשכול | מלאי vCenter | הקשר `runs_on` |
+| `guest.hostName`, `guest.ipAddress` של כל VM | VMware Tools | חיבור VM לשמות ולכתובות שמופיעים ב-Elastic, ב-OpenShift וב-CMDB |
+| `cpu.usage` לשרת ול-VM | PerformanceManager | עומס |
+| `cpu.ready` (summation, ms) | PerformanceManager | כמה זמן VM חיכה ל-CPU. האות החשוב בשכן רועש |
+| `cpu.costop`, זיכרון ballooned/swapped, latency של datastore | PerformanceManager | עוד סוגים של חנק |
+| אירועי vMotion ו-DRS, חוקי affinity | אירועי vCenter | אירועי שינוי להיסטוריון, ומה מותר להזיז |
+
+**חישוב CPU Ready באחוזים** (לדגימת realtime של 20 שניות): `ready% = cpu.ready.summation / 20,000 × 100`, ולחלק במספר ה-vCPUs כשמסתכלים על ה-VM כולו. מעל 5% מורגש, מעל 10% זו בעיה.
+
+**שאילתה לדוגמה**, אם המדדים כבר ב-Elastic (שמות ה-data streams והשדות תלויים בגרסת האינטגרציה, לאמת):
+
+```esql
+FROM metrics-vsphere.host-*
+| WHERE @timestamp > NOW() - 30 minutes
+| EVAL cpu_pct = vsphere.host.cpu.used.mhz / vsphere.host.cpu.total.mhz * 100
+| STATS cpu = AVG(cpu_pct) BY vsphere.host.name, BUCKET(@timestamp, 1 minute)
+| WHERE cpu > 80
+```
+
+**ישויות וקשרים:**
+
+- `runs_on`: שירות ‏←‏ VM ‏←‏ שרת פיזי. ראיות: התאמת `host.name` או `host.ip` מ-Elastic ל-`guest.hostName` או `guest.ipAddress` (0.9), node של OpenShift ‏←‏ VM לפי שם (0.9), CMDB (0.3).
+- `shares_host`: קשר מחושב בין שני רכיבים שיש להם VMs על אותו שרת פיזי. הוא לא קשר קריאה ולא מצויר בגרף הרגיל, אבל הוא נכנס לחישוב ההשפעה (blast radius) של תקלה.
+- מיינפריים: `lpar` מנתוני RMF/SMF (רשומות 70 ו-72), אם הם יוצאים החוצה (שאלה 7.1).
+
+**כלל בחוקר:** רכיב איטי בלי שגיאות, שה-breakdown של APM מראה שרוב הזמן הולך בתוכו (self time) ולא בקריאות החוצה. בודקים CPU Ready של ה-VMs שלו. אם הוא מעל 10%, ובאותה דקה קפץ העומס אצל שכן על אותו שרת פיזי, זו השערת "שכן רועש", והיא מקבלת משקל בציון השורש לצד זמן, שינוי וחתימה.
+
+**פעולות:** `apic.plan.ratelimit` (הגבלת קצב לצרכן אחד ב-API Connect, סיכון נמוך, חוזרת אוטומטית אחרי כמה שעות), `vm.migrate` (vMotion לשרת עם מקום, סיכון בינוני). חוקי anti-affinity ב-DRS הם המלצה לצוות התשתיות, לא פעולה שלנו.
+
+### 3.6 מחזור החיים של רכיב שמתגלה
+
+הגילוי אוטומטי. הסיווג והאיחוד באישור אדם. רכיב חדש עובר ארבעה שלבים:
+
+| שלב | מה קורה | אוטומטי? |
+|---|---|---|
+| **מועמד** | שם חדש מופיע במקור אחד (`service.name` חדש ב-APM, backend חדש ב-API Connect, כתובת IP לא מוכרת) ולא תואם לשום ישות. מופיע במפה מיד, מסומן "חדש" | כן |
+| **ראיות** | הקשרים שלו מצטברים, כל אחד עם ציון ביטחון `1 − Π(1 − wᵢ)`. קשר מתחת ל-0.7 מצויר מקווקו, מעל 0.7 מלא | כן |
+| **סיווג** | הקרטוגרף מציע תחום עסקי ושכבה לפי ה-namespace, השכנים ותבנית הקריאות | הצעה אוטומטית |
+| **איחוד או רכיב חדש** | הרשם מחפש אותו רכיב בשמות אחרים: אותו host ו-port, אותו namespace, אותו צוות בעלים, שם דומה, סדרות זמן חופפות. מציע איחוד עם הראיות, ואדם מאשר או משאיר נפרד | רק באישור |
+
+איחוד שאושר נכתב לטבלת `aliases`, ומשאיר משימה לעדכן את ה-CMDB. דחייה נשמרת, כדי שאותה הצעה לא תחזור, ופותחת משימה לבדוק את הרשומה. מועמד בלי מפתח קורלציה (רק כתובת IP, כמו 10.42.7.19) נשאר "לא מזוהה" עד שנמצא לו בעלים.
+
+**מדדים:** זמן מהתצפית הראשונה ועד הסיווג; כמה מועמדים אוחדו לרשומה קיימת מול כמה היו באמת חדשים; כמה הצעות איחוד נדחו.
+
+### 3.7 השוואה מול CMDB
 
 שלוש קטגוריות של פערים, בדוח שבועי לבעלי ה-CMDB:
 
@@ -247,7 +310,7 @@ FROM logs-iis.access-*
 2. **רשום, לא נצפה:** קשר ב-CMDB בלי אף ראיה ב-30 הימים האחרונים. אולי הוסר, אולי פשוט אין לנו לוגים ממנו.
 3. **רכיב לא מזוהה:** כתובת IP שמדברת עם רכיבים מוכרים ולא מתאימה לשום ישות.
 
-### 3.6 תוצרים ומדדים לשלב 1
+### 3.8 תוצרים ומדדים לשלב 1
 
 - מפה עם כל מערכות הייצור המרכזיות.
 - **מדד:** לפחות 80% מהמערכות הידועות מופיעות עם קשר אחד לפחות; לפחות 50% מהקשרים נשענים על 2 מקורות ראיה או יותר.
@@ -386,8 +449,8 @@ auto_eligible: { after_successful_runs: 10, max_rollbacks: 0, max_risk: low }
 
 | סיכון | דוגמאות | מצב |
 |---|---|---|
-| נמוך | פתיחת כרטיס, הודעה לבעלים, איסוף thread dump, `oc rollout restart` לשירות stateless, recycle ל-app pool ב-IIS | מועמד לאוטומציה |
-| בינוני | redrive של DLQ, scale של deployment, השבתת route אחד | אישור איש פיקוח |
+| נמוך | פתיחת כרטיס, הודעה לבעלים, איסוף thread dump, `oc rollout restart` לשירות stateless, recycle ל-app pool ב-IIS, הגבלת קצב זמנית לצרכן אחד ב-API Connect | מועמד לאוטומציה |
+| בינוני | redrive של DLQ, scale של deployment, השבתת route אחד, vMotion של VM לשרת פיזי אחר | אישור איש פיקוח |
 | גבוה | rollback של מוצר ב-API Connect (Supersede), rollback של פריסה | שני מאשרים |
 | אסור לאוטומציה | כל דבר שנוגע ב-DB, מחיקת הודעות, שינוי הרשאות | ידני בלבד |
 
@@ -407,8 +470,8 @@ auto_eligible: { after_successful_runs: 10, max_rollbacks: 0, max_risk: low }
 | סוכן | אחריות | מתי רץ |
 |---|---|---|
 | **מנהל-על** | מתאם, מדבר עם בני אדם, כותב את סיכום התקלה | תמיד; מוביל בתקלה |
-| **קרטוגרף** | בונה ומרענן את המפה, מציע איחוד ישויות | כל 15 דקות + לילה מלא |
-| **צופה** | baselines, חריגות, חתימות חדשות, פותח תקלה | רציף |
+| **קרטוגרף** | בונה ומרענן את המפה, כולל שכבת התשתית מ-vCenter, ומציע סיווג ואיחוד לרכיבים שהתגלו | כל 15 דקות + לילה מלא |
+| **צופה** | baselines, חריגות, חתימות חדשות, עומס חריג ו-CPU Ready בשרתים, פותח תקלה | רציף |
 | **חוקר** | ניתוח שורש, ציר זמן, שלילת חשודים | בתקלה; בזמן פנוי מריץ ניתוח חוזר על תקלות עבר |
 | **היסטוריון** | קולט שינויים מכל המקורות, משייך לישויות, מעדכן כרטיסי רכיב | כל 5 דקות + סיכום יומי |
 | **רשם** | השוואה מול CMDB, דוח פערים | יומי + שבועי |
@@ -423,6 +486,7 @@ auto_eligible: { after_successful_runs: 10, max_rollbacks: 0, max_risk: low }
 | `elastic.esql`, `elastic.search` | שאילתות קריאה | טווח זמן מקסימלי, מקסימום שורות, timeout, cache |
 | `instana.*` | topology, events, metrics, traces | read-only token |
 | `cmdb.lookup` | חיפוש ישות ויחסים | קריאה |
+| `vcenter.inventory`, `vcenter.perf` | מי רץ על איזה שרת פיזי, CPU ו-CPU Ready | תפקיד Read-Only, realtime רק לשרתים בודדים, בלי פעולות |
 | `graph.query`, `graph.propose_edge`, `graph.propose_merge` | קריאה מהגרף והצעות (לא כתיבה ישירה) | הצעות עוברות אישור או כללים |
 | `changes.query` | שינויים לפי ישות וחלון זמן | קריאה |
 | `code.search`, `code.diff` | חיפוש ב-repos ו-diff לשינוי | קריאה |

@@ -87,8 +87,8 @@ LINKS.forEach((l, i) => {
 
 const AGENTS = [
   { id: 'chief', ini: 'מ', name: 'מנהל-על', role: 'מתאם בין הסוכנים ומדבר עם בני אדם', tools: ['ask.answer', 'incident.open', 'notify.teams'], today: 41, metric: ['שאלות שנענו', '41'] },
-  { id: 'carto', ini: 'ק', name: 'קרטוגרף', role: 'בונה ומאמת את מפת התלויות מראיות', tools: ['elastic.esql', 'elastic.field_caps', 'instana.topology', 'cmdb.read'], today: 1284, metric: ['קשרים שאומתו היום', '1,284'] },
-  { id: 'watch', ini: 'צ', name: 'צופה', role: 'baselines, חריגות וחתימות שגיאה חדשות', tools: ['elastic.esql', 'instana.events', 'baseline.check'], today: 9620, metric: ['בדיקות baseline', '9,620'] },
+  { id: 'carto', ini: 'ק', name: 'קרטוגרף', role: 'בונה ומאמת את מפת התלויות מראיות', tools: ['elastic.esql', 'elastic.field_caps', 'instana.topology', 'vcenter.inventory', 'cmdb.read'], today: 1284, metric: ['קשרים שאומתו היום', '1,284'] },
+  { id: 'watch', ini: 'צ', name: 'צופה', role: 'baselines, חריגות וחתימות שגיאה חדשות', tools: ['elastic.esql', 'instana.events', 'vcenter.perf', 'baseline.check'], today: 9620, metric: ['בדיקות baseline', '9,620'] },
   { id: 'inv', ini: 'ח', name: 'חוקר', role: 'ציר זמן ואיתור שורש לתקלה', tools: ['graph.blast_radius', 'elastic.esql', 'change.search', 'signature.compare'], today: 3, metric: ['תקלות שנחקרו החודש', '6'] },
   { id: 'hist', ini: 'ה', name: 'היסטוריון', role: 'שינויים, פריסות וקוד: מה השתנה ומי שינה', tools: ['gitlab.mr', 'ado.release', 'tfs.changeset', 'cleartool.lshistory', 'endevor.package'], today: 57, metric: ['שינויים ששויכו היום', '57'] },
   { id: 'audit', ini: 'ר', name: 'רשם', role: 'השוואה מול CMDB ותיעוד פערים', tools: ['cmdb.read', 'cmdb.diff', 'gap.report'], today: 12, metric: ['פערים חדשים השבוע', '12'] },
@@ -104,6 +104,8 @@ const RUNBOOKS = [
   { id: 'ocp.scale', name: 'הגדלת replicas', desc: 'הגדלה זמנית עד פי 2, עם החזרה אוטומטית אחרי שעתיים.', risk: 'low', mode: 'approval', ok: 8, need: 10, last: 'לפני 9 ימים', targets: ['profile', 'account', 'payments'], steps: ['scale', 'אימות קיבולת', 'תזמון החזרה'] },
   { id: 'iis.apppool.recycle', name: 'Recycle ל-App Pool ב-IIS', desc: 'recycle מבוקר לשרת אחד בכל פעם.', risk: 'low', mode: 'approval', ok: 4, need: 10, last: 'לפני 3 שבועות', targets: ['iisweb', 'iisbr'], steps: ['הוצאה מ-pool', 'recycle', 'החזרה ובדיקה'] },
   { id: 'f5.pool.disable', name: 'הוצאת שרת מ-pool ב-F5', desc: 'דורש שני מאשרים. לעולם לא אוטומטי.', risk: 'high', mode: 'two', ok: 2, need: 0, last: 'לפני חודש', targets: ['f5'], steps: ['בדיקת קיבולת שאר החברים', 'disable', 'אימות'] },
+  { id: 'apic.plan.ratelimit', name: 'הגבלת קצב לצרכן ב-API Connect', desc: 'מגביל client_id אחד לפי plan, בלי לגעת בשאר הצרכנים. חוזר אוטומטית אחרי 4 שעות.', risk: 'low', mode: 'approval', ok: 7, need: 10, last: 'לפני חודשיים', targets: ['apic'], steps: ['גיבוי ה-plan', 'החלת rate limit על ה-client_id', 'אימות שקצב הבקשות ירד', 'תזמון החזרה'] },
+  { id: 'vm.migrate', name: 'העברת VM לשרת פיזי אחר (vMotion)', desc: 'מעביר VM בלי השבתה לשרת עם CPU פנוי באותו אשכול.', risk: 'med', mode: 'approval', ok: 5, need: 10, last: 'לפני 3 שבועות', targets: ['iisbr', 'was', 'apic'], steps: ['בדיקת קיבולת בשרת היעד', 'vMotion', 'אימות CPU Ready'] },
   { id: 'mq.queue.clear', name: 'ריקון תור (CLEAR QLOCAL)', desc: 'חסום: מאבד הודעות. משתמשים ב-redrive עם גיבוי.', risk: 'high', mode: 'blocked', ok: 0, need: 0, last: '—', targets: ['mq'], steps: [] }
 ];
 const RB_ = Object.fromEntries(RUNBOOKS.map(r => [r.id, r]));
@@ -166,6 +168,7 @@ const SOURCES = [
   { id: 'clearcase', name: 'ClearCase', what: 'היסטוריית VOBs', st: 'warn', mode: 'cleartool דרך שרת קפיצה, פעם בלילה', stats: [['VOBs', '23'], ['עיכוב', 'עד 24 שעות']], budget: 0, last: 'הלילה 03:10' },
   { id: 'endevor', name: 'Endevor', what: 'חבילות מיינפריים', st: 'pending', mode: 'ממתין להרשאה', stats: [['בקשה', 'REQ-55120']], budget: 0, last: '—' },
   { id: 'apicm', name: 'API Connect mgmt', what: 'מוצרים, גרסאות, צרכנים', st: 'ok', mode: 'קריאה בלבד', stats: [['catalogs', '3'], ['מוצרים', '148']], budget: 4, last: 'לפני 40 שניות' },
+  { id: 'vcenter', name: 'VMware vCenter', what: 'VMs, שרתים פיזיים, CPU ו-CPU Ready', st: 'ok', mode: 'תפקיד Read-Only', stats: [['VMs', '612'], ['שרתי ESX', '22'], ['דגימה', 'כל 20 שניות']], budget: 6, last: 'לפני 20 שניות' },
   { id: 'mq', name: 'IBM MQ', what: 'handles, עומקי תורים', st: 'pending', mode: 'שלב 1b: ממתין להרשאה', stats: [['queue managers', '4']], budget: 0, last: '—' }
 ];
 
@@ -175,3 +178,37 @@ const ASK = [
   { q: 'איפה חסר לנו correlation?', hl: ['was', 'cics', 'iisweb', 'iisbr', 'snifit', 'sqlbr'], a: '6 רכיבים מחוברים רק לפי IP וזמן. הפער הגדול: WebSphere אל CICS, בלי מפתח בכלל. רישום header של correlation ב-IIS יסגור שני קשרים בבת אחת.', go: 'coverage' },
   { q: 'מה הסיכון בפריסה של payments היום?', hl: ['payments', 'mq'], a: 'סיכון נמוך (28): 3 קבצים, בלי שינוי חוזה, עם מאשר. payments כותב ל-PAY.REQ ב-MQ, וקצב ההודעות לא השתנה מאז הפריסה.', go: 'changes' }
 ];
+
+/* תשתית: אשכולות VMware, שרתים פיזיים (ESX), ועל אילו VMs רץ כל רכיב מוכר. נתוני דמה. */
+const CLUSTERS = [
+  { id: 'dmz', name: 'אשכול DMZ', n: 4, pre: 'esx-d' },
+  { id: 'a', name: 'אשכול A · אינטגרציה וסניפים', n: 6, pre: 'esx-a' },
+  { id: 'b', name: 'אשכול B · OpenShift', n: 8, pre: 'esx-b' },
+  { id: 'db', name: 'אשכול DB', n: 4, pre: 'esx-c' },
+  { id: 'mf', name: 'מיינפריים · LPAR', n: 2, pre: 'LPAR-PRD', phys: true },
+  { id: 'ext', name: 'פיזי וענן', n: 1, pre: 'ext', phys: true }
+];
+const RUN = {
+  web: { vms: ['web-fe-01', 'web-fe-02', 'web-fe-03'], hosts: ['esx-d01', 'esx-d02'] },
+  mobile: { vms: ['mob-bff-01', 'mob-bff-02', 'mob-bff-03'], hosts: ['esx-d02', 'esx-d03'] },
+  branch: { phys: 'כ-1,900 עמדות פיזיות בסניפים', hosts: ['ext1'] },
+  imperva: { phys: 'שירות ענן (SaaS)', hosts: ['ext1'] },
+  f5: { phys: 'זוג appliances פיזיים', hosts: ['ext1'] },
+  rawapi: { vms: ['nginx-api-01', 'nginx-api-02'], hosts: ['esx-d04'] },
+  apic: { vms: ['apigw-p01', 'apigw-p02', 'apigw-p03', 'apigw-p04'], hosts: ['esx-a03', 'esx-a04'] },
+  was: { vms: ['was-prd-01', 'was-prd-02'], hosts: ['esx-a04', 'esx-a05'] },
+  profile: { vms: ['ocp-w-03', 'ocp-w-07'], hosts: ['esx-b02', 'esx-b05'], note: 'pods על workers של OpenShift' },
+  account: { vms: ['ocp-w-01', 'ocp-w-04', 'ocp-w-08'], hosts: ['esx-b01', 'esx-b03', 'esx-b06'], note: 'pods על workers של OpenShift' },
+  payments: { vms: ['ocp-w-02', 'ocp-w-06'], hosts: ['esx-b01', 'esx-b04'], note: 'pods על workers של OpenShift' },
+  acctsync: { vms: ['ocp-w-05'], hosts: ['esx-b03'], note: 'pods על workers של OpenShift' },
+  iisweb: { vms: ['iis-web-vm-01'], hosts: ['esx-d03'] },
+  iisbr: { vms: ['brapp-vm-01', 'brapp-vm-02'], hosts: ['esx-a03'] },
+  mq: { vms: ['mq-prd-01', 'mq-prd-02'], hosts: ['esx-a01', 'esx-a02'] },
+  cics: { phys: 'LPAR-PRD1 (z/OS)', hosts: ['LPAR-PRD1'] },
+  snifit: { vms: ['snf-app-01', 'snf-app-02'], hosts: ['esx-a06'] },
+  db2ods: { vms: ['db2-ods-01'], hosts: ['esx-c01'] },
+  db2zos: { phys: 'LPAR-PRD1 ו-PRD2 (z/OS)', hosts: ['LPAR-PRD1', 'LPAR-PRD2'] },
+  sqlbr: { vms: ['sql-br-01'], hosts: ['esx-c02'] },
+  ghost: { phys: 'לא ידוע: הכתובת לא מופיעה ב-vCenter', hosts: [] }
+};
+

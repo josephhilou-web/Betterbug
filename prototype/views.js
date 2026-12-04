@@ -434,6 +434,34 @@ function depsSvg(id) {
   g += node(id, me.x, me.y, 'me');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="תלויות של ${esc(E_[id].name)}">${g}</svg>`;
 }
+/* what the component runs on: VMs, physical servers and their live CPU, from vCenter */
+const cpuCol = v => v >= 90 ? 'var(--crit)' : v >= 78 ? 'var(--warn)' : 'var(--acc)';
+function infraHtml(id) {
+  const r = RUN[id], L = window.INFRA_LIVE; if (!r || !L) return '<p class="muted small" style="margin:0">אין נתוני תשתית</p>';
+  const hs = r.hosts.map(h => L.host(h)).filter(H => H && H.cpu != null);
+  let h = '';
+  if (r.vms) h += `<div class="inf-vms"><span class="small muted">${r.vms.length === 1 ? 'VM אחד' : r.vms.length + ' VMs'}</span>${r.vms.map(v => `<span class="chip mono">${esc(v)}</span>`).join('')}</div>`;
+  if (r.phys) h += `<div class="inf-phys">${id === 'ghost' ? '<span class="chip gap">פער</span> ' : ''}${esc(r.phys)}</div>`;
+  if (r.note) h += `<p class="small muted" style="margin:0 0 8px">${esc(r.note)}</p>`;
+  h += hs.map(H => {
+    const nb = (L.known[H.id] || []).filter(([x]) => x !== id), ph = H.c.phys;
+    return `<div class="inf-host" data-h="${H.id}"><div class="inf-top"><b class="mono">${esc(H.id)}</b><span class="small muted">${esc(H.c.name)}</span></div>
+      <div class="inf-m"><span>CPU</span><i class="bar"><i data-cpu style="width:${Math.round(H.cpu)}%;background:${cpuCol(H.cpu)}"></i></i><b class="num" data-cpu-t>${Math.round(H.cpu)}%</b></div>
+      ${ph ? '' : `<div class="inf-m"><span>CPU Ready</span><i class="bar"><i data-rdy style="width:${Math.min(100, H.ready * 4)}%;background:${H.ready >= 10 ? 'var(--crit)' : 'var(--ink3)'}"></i></i><b class="num" data-rdy-t>${Math.round(H.ready)}%</b></div>`}
+      ${nb.length ? `<div class="small inf-nb">באותו שרת פיזי: ${nb.map(([x, n]) => entLink(x) + (n ? ` (${n} VMs)` : '')).join(', ')}</div>` : ''}</div>`;
+  }).join('');
+  if (hs.some(H => !H.c.phys && (L.known[H.id] || []).length > 1)) h += '<p class="small muted" style="margin:8px 0 0">שכנים על אותו שרת פיזי מתחלקים ב-CPU. עומס על אחד מהם נראה אצל השני כ-CPU Ready גבוה, גם כשאין ביניהם שום קשר קריאה.</p>';
+  return h;
+}
+function infraTick() {
+  const L = window.INFRA_LIVE; if (!L) return;
+  document.querySelectorAll('#e-infra .inf-host').forEach(el => {
+    const H = L.host(el.dataset.h); if (!H || H.cpu == null) return;
+    const c = el.querySelector('[data-cpu]'), ct = el.querySelector('[data-cpu-t]'), r = el.querySelector('[data-rdy]'), rt = el.querySelector('[data-rdy-t]');
+    if (c) { c.style.width = Math.round(H.cpu) + '%'; c.style.background = cpuCol(H.cpu); ct.textContent = Math.round(H.cpu) + '%'; }
+    if (r) { r.style.width = Math.min(100, H.ready * 4) + '%'; r.style.background = H.ready >= 10 ? 'var(--crit)' : 'var(--ink3)'; rt.textContent = Math.round(H.ready) + '%'; }
+  });
+}
 VIEWS.entity = {
   head: p => { const e = E_[p]; return { title: e ? e.name : 'רכיב', crumb: '<a href="#entities">מפה ורכיבים</a> · ' + (e ? esc(e.name) : '') }; },
   render(p) {
@@ -453,6 +481,7 @@ VIEWS.entity = {
         <dt>לוגים</dt><dd>${e.logs.map(x => `<div class="mono small">${esc(x)}</div>`).join('')}</dd>
         <dt>מפתחות</dt><dd>${e.keys.length ? e.keys.map(([k, ok]) => `<div class="small">${ok ? '✓' : '✕'} <span class="mono">${esc(k)}</span>${ok ? '' : ' <span class="muted">לא נשלח</span>'}</div>`).join('') : '<span class="muted">אין</span>'}</dd>
         <dt>קוד</dt><dd>${e.repos.length ? e.repos.map(r => `<div class="small">${esc(r)}</div>`).join('') : '<span class="muted">לא ידוע</span>'}</dd></dl></div></section>
+      <section class="card"><div class="ch"><h2>תשתית</h2><span class="sub">vCenter · דגימה כל 20 שניות</span></div><div class="cb" id="e-infra">${infraHtml(e.id)}</div></section>
       <section class="card"><div class="ch"><h2>CMDB מול מה שנצפה</h2></div><div class="cb" style="padding-top:6px"><table class="cmp"><thead><tr><th></th><th>CMDB</th><th>נצפה</th></tr></thead><tbody>
         <tr><td>רשומה</td><td class="${e.cmdb[0] !== 'registered' ? 'diff' : ''}">${e.cmdb[0] === 'registered' ? 'קיימת' : e.cmdb[0] === 'partial' ? 'חלקית' : 'אין'}</td><td>פעיל${e.rpm ? ', ' + nf.format(e.rpm) + ' לדקה' : ''}</td></tr>
         <tr><td>בעלים</td><td class="${e.cmdb[0] !== 'registered' ? 'diff' : ''}">${e.cmdb[0] === 'registered' ? esc(TEAMS[e.team]) : 'לא רשום'}</td><td>${esc(TEAMS[e.team])}</td></tr>
@@ -468,8 +497,10 @@ VIEWS.entity = {
     $$('tr[data-link]', el).forEach(tr => tr.addEventListener('click', ev => { if (!ev.target.closest('a')) openLinkDrawer(tr.dataset.link); }));
     $('#e-onmap', el).onclick = () => { const ids = [p, ...linksOf(p).map(l => l.a === p ? l.b : l.a)]; go('control'); setTimeout(() => { CTRL.highlight(ids); CTRL.select('node', p); setTimeout(() => { CTRL.highlight(null); CTRL.select(null); }, 8000); }, 120); };
     $('#e-ask', el).onclick = () => { openPalette(); const i = $('#pal-in'); i.value = e.name; palRender(); };
+    clearInterval(this.iv); this.iv = setInterval(infraTick, 1000);
   },
-  on(ev) { if (ev === 'status' && CUR.param && E_[CUR.param]) { const m = $('#e-meta'); if (m) m.firstElementChild.outerHTML = stChip(E_[CUR.param].status); } }
+  on(ev) { if (ev === 'status' && CUR.param && E_[CUR.param]) { const m = $('#e-meta'); if (m) m.firstElementChild.outerHTML = stChip(E_[CUR.param].status); } },
+  leave() { clearInterval(this.iv); }
 };
 
 /* ---------- changes ---------- */

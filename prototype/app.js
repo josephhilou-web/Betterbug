@@ -377,8 +377,8 @@ const SCN = [
   }]
 ];
 
-function propose(rbId, target, why, dry) {
-  const ap = { id: 'ap' + Date.now(), rb: rbId, target, why, dry, at: S.t, inc: 'INC-2291' };
+function propose(rbId, target, why, dry, inc = 'INC-2291') {
+  const ap = { id: 'ap' + Date.now(), rb: rbId, target, why, dry, at: S.t, inc };
   S.approvals.push(ap);
   tl('action', 'אופרטור', `הוצע: ${RB_[rbId].name} (${target}). ממתין לאישור איש פיקוח`);
   notify('acc', 'ממתין לאישורך', RB_[rbId].name + ': ' + target, 'actions');
@@ -396,7 +396,7 @@ function startScenario() {
 }
 function resetAll(silent) {
   S.live = null; S.inc = null; S.approvals = []; S.running = null; S.fixAt = null; S.drainAt = null; S.dlq = 0; S.dlqRate = 0; S.failed = 0; S.failRate = 0; S.samples = []; S.speed = 1; S.phase = 'routine';
-  S.changes = CHANGES.slice(); S.past = PAST.slice(); S.audit = AUDIT0.slice(); RB_['acctsync.retry.pause'].ok = 14; RB_['apic.api.rollback'].ok = 6; RB_['mq.dlq.redrive'].ok = 9;
+  S.changes = CHANGES.slice(); S.past = PAST.slice(); S.audit = AUDIT0.slice(); RB_['acctsync.retry.pause'].ok = 14; RB_['apic.api.rollback'].ok = 6; RB_['mq.dlq.redrive'].ok = 9; RB_['apic.plan.ratelimit'].ok = 7; RB_['vm.migrate'].ok = 5;
   ENT.forEach(e => { e.status = 'ok'; e.changed = false; e.ver = BASE[e.id].ver; });
   AGS.forEach(a => { a.tasks = []; a.busy = false; a.until = 0; if (a.g) { a.g.classList.remove('busy', 'flag'); } });
   syncMaps(); shellBanner(); shellBadges(); shellScn(); shellSpeed();
@@ -454,6 +454,7 @@ function drain() {
   const f = now => { const k = Math.min(1, (now - t0) / dur); S.dlq = from * (1 - k); syncMaps(); emit('dlq'); if (k < 1) requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
+const RB_DONE = {}; // what a runbook does to the simulation once it finishes, for scenarios defined outside this file
 function finish(run) {
   const { ap, rb } = run; S.running = null;
   rb.ok++;
@@ -477,6 +478,10 @@ function finish(run) {
     tl('action', 'אופרטור', `בוצע: ${n ? n[0] : ''} הודעות הוחזרו לתור. גיבוי נשמר ב-dlq-backup-0819.bin. retry חודש`);
     feed('oper', 'ה-DLQ רוקן אחרי גיבוי. acct-sync חזר לעבוד', { kind: 'good' });
     later(10, () => { setStatus('mq', 'ok'); setStatus('acctsync', 'ok'); closeIncident(); });
+  }
+  else if (RB_DONE[ap.rb]) {
+    S.audit.unshift({ at: 'היום ' + fmt(S.t, false), rb: ap.rb, by: ME.short, mode: 'באישור', target: ap.target, res: 'הצליח', inc: ap.inc });
+    RB_DONE[ap.rb](ap);
   }
   emit('audit'); emit('approvals'); shellBadges(); shellBanner();
   AGS_.oper.until = 0; AGS_.oper.tasks = [];
@@ -688,7 +693,7 @@ const TOUR = [
   { v: 'actions', sel: '#rb-grid', title: 'פעולות באישור', text: 'כל פעולה מוגדרת מראש עם dry-run ורמת סיכון. רק פעולות בסיכון נמוך שהצליחו 10 פעמים רצות לבד. ריקון תור חסום.' },
   { v: 'coverage', sel: '#gaps', title: 'פערים וכיסוי', text: 'מה נצפה ולא רשום, מה רשום ולא נצפה, ואיזה host לא מזוהה. כל שורה עם ראיה ובעלים.' },
   { v: 'sources', sel: '#src-grid', title: 'מקורות, בקריאה בלבד', text: 'כל חיבור עם הרשאת קריאה משלו ותקציב שאילתות. Endevor ו-MQ ממתינים להרשאה, וזה מסומן.' },
-  { v: 'pulse', sel: '#pulse', title: 'ולסיום: דופק הארגון', text: 'כל 4,812 הרכיבים של הבנק במבט אחד, חיים. כל אור הוא בקשה, והמוזיקה נוצרת מהתעבורה. לחצו על הפעלת המוזיקה, ואז על תרחיש התקלה, ותשמעו את ההרמוניה משתנה.' }
+  { v: 'pulse', sel: '#pulse', title: 'ולסיום: דופק הארגון', text: 'כל 4,812 הרכיבים של הבנק במבט אחד, חיים, והמוזיקה נוצרת מהתעבורה. יש כאן שלושה תרחישים: תקלה בפריסה, גל עומס שמתחיל ב-API Connect ומחמם שרתים פיזיים, ורכיב חדש שמתגלה בלוגים. המתג תשתית · VMs מסדר את אותן נקודות לפי השרתים שהן רצות עליהם.' }
 ];
 let TI = -1;
 function startTour() { TI = 0; $('#tour').classList.add('on'); tourShow(); }
