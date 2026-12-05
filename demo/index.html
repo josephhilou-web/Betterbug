@@ -13,20 +13,20 @@
 /* Layout: a control-room board. Sticky header, a compact KPI strip, then the system map
    (top = outside world, bottom = data) beside a side drawer for agents, drill-down and the incident. */
 :root{
-  --bg:#f3f4f8;
+  --bg:#f4f5f7;
   --surface:#ffffff;
-  --surface-2:#f6f7fb;
-  --ink:#111a33;
-  --ink-2:#47526e;
+  --surface-2:#f7f8fa;
+  --ink:#1a2233;
+  --ink-2:#4a5468;
   --ink-3:#778397;
-  --line:#d6dbe8;
-  --edge:#a6afc6;
-  --accent:#2d50b4;
+  --line:#d9dde4;
+  --edge:#a8afbc;
+  --accent:#3b5a96;
   --accent-ink:#ffffff;
-  --accent-soft:#e8edf8;
-  --brand:#ffc10e; --brand-hover:#ffb70e; --brand-ink:#18285f;
+  --accent-soft:#eaeef5;
+  --brand:#e9bf55; --brand-ink:#232b3d;
   --gap:#6a4ce2;
-  --agent:#18285f;
+  --agent:#232b3d;
   --agent-ink:#ffffff;
   --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
   --good-tint:#e7f6ea; --warn-tint:#fff5dc; --serious-tint:#fdede4; --crit-tint:#fce7e7;
@@ -37,18 +37,18 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0a0f1f; --surface:#111831; --surface-2:#16203d; --ink:#e7eaf4; --ink-2:#aab3cc; --ink-3:#8691ad;
-    --line:#243155; --edge:#4b5a80; --accent:#9fb5f2; --accent-ink:#0f1838; --accent-soft:#1d2850; --gap:#9887ef;
-    --agent:#e7eaf4; --agent-ink:#0a0f1f;
+    --bg:#10141c; --surface:#161b25; --surface-2:#1a202c; --ink:#e4e7ed; --ink-2:#a8b0bf; --ink-3:#858fa1;
+    --line:#262d3a; --edge:#4a5468; --accent:#94a9d6; --accent-ink:#121826; --accent-soft:#1f2738; --gap:#9887ef;
+    --agent:#e4e7ed; --agent-ink:#10141c;
     --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
     --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0a0f1f; --surface:#111831; --surface-2:#16203d; --ink:#e7eaf4; --ink-2:#aab3cc; --ink-3:#8691ad;
-  --line:#243155; --edge:#4b5a80; --accent:#9fb5f2; --accent-ink:#0f1838; --accent-soft:#1d2850; --gap:#9887ef;
-  --agent:#e7eaf4; --agent-ink:#0a0f1f;
+  --bg:#10141c; --surface:#161b25; --surface-2:#1a202c; --ink:#e4e7ed; --ink-2:#a8b0bf; --ink-3:#858fa1;
+  --line:#262d3a; --edge:#4a5468; --accent:#94a9d6; --accent-ink:#121826; --accent-soft:#1f2738; --gap:#9887ef;
+  --agent:#e4e7ed; --agent-ink:#10141c;
   --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
   --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
   color-scheme:dark;
@@ -78,8 +78,8 @@ button{font:inherit;color:inherit}
 .spacer{flex:1 1 auto}
 .btn{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--ink)}
 .btn:hover{border-color:var(--ink-3)}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
-.btn.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
 .btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible,.seg button:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
