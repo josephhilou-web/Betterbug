@@ -686,7 +686,8 @@ VIEWS.sources = {
 function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
 applyTheme(store.get('bhq-theme'));
 $('#btn-theme').addEventListener('click', () => {
-  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const cs = getComputedStyle(document.documentElement).colorScheme.trim();
+  const cur = document.documentElement.dataset.theme || (cs === 'dark' || cs === 'light' ? cs : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const nx = cur === 'dark' ? 'light' : 'dark'; applyTheme(nx); store.set('bhq-theme', nx);
 });
 controlMap();

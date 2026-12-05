@@ -161,12 +161,11 @@
   }
 
   /* ---------- music ----------
-     Soft timbres (warm sines, no noise, no metallic partials) at a level that laptop and phone speakers can actually play:
-     everything that carries meaning sits above 150 Hz. The music follows the live numbers, not only the state:
-       traffic   → how many notes play, and the tempo of the heartbeat
-       errors    → a wooden knock from the side of the organisation where they happen, more errors, more knocks
-       CPU load  → a warm hum that grows with the hottest server
-       the state → the harmony (calm, load, tense, alarm, recovery), with a short cue whenever it changes */
+     A quiet instrument panel, not background music: no pads, no drones, very little reverb, nothing that rings for long.
+       traffic   → short, soft wooden ticks; more traffic, more ticks, and a faster heartbeat
+       errors    → a low knock from the side of the organisation where they happen, more errors, more knocks
+       CPU load  → a faint warm hum, only once a server runs hot
+       the state → a soft repeating figure while something is wrong, and two short notes whenever the state changes */
   const MOODS = {
     calm: { name: 'רגוע', bpm: 62, filt: 1100, p: .22, a: .75, wave: '146,166,210', chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 57, 64]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78] },
     strain: { name: 'עומס', bpm: 66, filt: 1000, p: .22, a: .7, wave: '255,160,90', chords: [[50, 55, 57, 64], [48, 55, 57, 62], [46, 53, 57, 62], [45, 52, 55, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] },
@@ -195,13 +194,13 @@
       /* a soft hall: noise impulse with a short pre-delay and a long, dark tail */
       const len = Math.floor(c.sampleRate * 4), ir = c.createBuffer(2, len, c.sampleRate), pre = Math.floor(c.sampleRate * .016);
       for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = pre; i < len; i++) { lp = lp * .62 + (Math.random() * 2 - 1) * .38; d[i] = lp * Math.pow(1 - i / len, 3.2); } }
-      const verb = c.createConvolver(); verb.buffer = ir; const vg = c.createGain(); vg.gain.value = .6; verb.connect(vg); vg.connect(this.master);
+      const verb = c.createConvolver(); verb.buffer = ir; const vg = c.createGain(); vg.gain.value = .14; verb.connect(vg); vg.connect(this.master);
       this.wet = c.createGain(); this.wet.gain.value = 1; this.wet.connect(verb);
-      this.dry = c.createGain(); this.dry.gain.value = .8; this.dry.connect(this.master);
+      this.dry = c.createGain(); this.dry.gain.value = 1; this.dry.connect(this.master);
       this.bus = c.createGain(); this.bus.connect(this.dry); this.bus.connect(this.wet);
       /* a quiet, dark echo for the melody */
       this.echo = c.createGain(); const elp = c.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 1800;
-      const d1 = c.createDelay(2), d2 = c.createDelay(2), fb = c.createGain(), eg = c.createGain(); d1.delayTime.value = .42; d2.delayTime.value = .42; fb.gain.value = .2; eg.gain.value = .28;
+      const d1 = c.createDelay(2), d2 = c.createDelay(2), fb = c.createGain(), eg = c.createGain(); d1.delayTime.value = .42; d2.delayTime.value = .42; fb.gain.value = .08; eg.gain.value = .06;
       this.echo.connect(elp); elp.connect(d1); d1.connect(d2); d2.connect(fb); fb.connect(d1);
       if (c.createStereoPanner) { const pl = c.createStereoPanner(), pr = c.createStereoPanner(); pl.pan.value = -.5; pr.pan.value = .5; d1.connect(pl); d2.connect(pr); pl.connect(eg); pr.connect(eg); } else { d1.connect(eg); d2.connect(eg); }
       eg.connect(this.dry); eg.connect(this.wet);
@@ -210,7 +209,7 @@
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = 180; lfo.connect(lg); lg.connect(this.padF.frequency); lfo.start();
       this.padAmp = c.createGain(); this.padAmp.gain.value = 1;
       this.tremO = c.createOscillator(); this.tremG = c.createGain(); this.tremO.frequency.value = 1; this.tremG.gain.value = 0; this.tremO.connect(this.tremG); this.tremG.connect(this.padAmp.gain); this.tremO.start();
-      const pg = c.createGain(); pg.gain.value = .3; this.padF.connect(this.padAmp); this.padAmp.connect(pg); pg.connect(this.bus);
+      const pg = c.createGain(); pg.gain.value = 0; this.padF.connect(this.padAmp); this.padAmp.connect(pg); pg.connect(this.bus);
       return true;
     },
     out(node, pan, send) {
@@ -222,7 +221,7 @@
       if (!this.ctx && !this.init()) return false;
       try { await this.ctx.resume(); } catch (e) { return false; }
       this.on = true; const t = this.ctx.currentTime;
-      this.master.gain.cancelScheduledValues(t); this.master.gain.setValueAtTime(this.master.gain.value, t); this.master.gain.linearRampToValueAtTime(.85, t + 1.5);
+      this.master.gain.cancelScheduledValues(t); this.master.gain.setValueAtTime(this.master.gain.value, t); this.master.gain.linearRampToValueAtTime(.8, t + 1.2);
       COND.rebase(); this.setMood(COND.mood, t + .05, COND.ci); this.levels(t);
       return true;
     },
@@ -238,14 +237,13 @@
         this.ctx.suspend(); COND.rebase();
       }, 900);
     },
-    setMood(m, t, ci = 0, from) { const M = MOODS[m]; if (from && from !== m) this.cue(MRANK[m] > MRANK[from] ? -1 : 1, t); this.pad(M.chords[ci], t); this.padF.frequency.setTargetAtTime(M.filt, t, 1.6); this.drone(m === 'tense' || m === 'alarm', t); this.tremO.frequency.setValueAtTime(bpmNow(m) / 60, t); this.tremG.gain.setTargetAtTime(m === 'alarm' ? .08 : 0, t, 1.2); },
+    setMood(m, t, ci = 0, from) { const M = MOODS[m]; if (from && from !== m) this.cue(MRANK[m] > MRANK[from] ? -1 : 1, t); this.padF.frequency.setTargetAtTime(M.filt, t, 1.6); this.tremO.frequency.setValueAtTime(bpmNow(m) / 60, t); this.tremG.gain.setTargetAtTime(m === 'alarm' ? .08 : 0, t, 1.2); },
     levels(t) {
       const m = COND.mood;
       this.hum(hotLevel(), t);
-      this.wind(m === 'alarm' ? .3 + clamp(S.failRate / 70) * .5 : 0, t);
     },
     /* the main voice: a round, glassy sine with a faint octave, nothing metallic */
-    glass(m, t, g = .03, dur = 2.4, pan = 0, send = .3) {
+    glass(m, t, g = .03, dur = 1, pan = 0, send = .06) {
       const c = this.ctx, f = midi(m), v = c.createGain();
       v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .025); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
       [[1, 1, 'sine'], [2, .07, 'sine']].forEach(([r, a, ty], j) => {
@@ -259,9 +257,9 @@
     heart(t, s = 1) {
       [0, .19].forEach((d, i) => {
         const c = this.ctx, at = t + d, k = s * (i ? .5 : 1), g = c.createGain();
-        g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.2 * k, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .34);
+        g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.13 * k, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .34);
         [[1, 1], [2, .55]].forEach(([r, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(96 * r, at); o.frequency.exponentialRampToValueAtTime(54 * r, at + .2); og.gain.value = a; o.connect(og); og.connect(g); o.start(at); o.stop(at + .38); });
-        const tp = c.createOscillator(), tg = c.createGain(); tp.type = 'triangle'; tp.frequency.value = 330; tg.gain.setValueAtTime(.0001, at); tg.gain.exponentialRampToValueAtTime(.035 * k, at + .004); tg.gain.exponentialRampToValueAtTime(.0001, at + .06); tp.connect(tg); tg.connect(this.dry); tp.start(at); tp.stop(at + .08);
+        const tp = c.createOscillator(), tg = c.createGain(); tp.type = 'triangle'; tp.frequency.value = 330; tg.gain.setValueAtTime(.0001, at); tg.gain.exponentialRampToValueAtTime(.016 * k, at + .004); tg.gain.exponentialRampToValueAtTime(.0001, at + .06); tp.connect(tg); tg.connect(this.dry); tp.start(at); tp.stop(at + .08);
         g.connect(this.dry);
       });
     },
@@ -296,14 +294,14 @@
     /* busy servers: a low, warm hum of two slowly beating sines that grows with CPU */
     hum(level, t) {
       const c = this.ctx;
-      if (level > .05 && !this.hm) {
+      if (level > .22 && !this.hm) {
         const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const g = c.createGain(); g.gain.value = 0; f.connect(g); g.connect(this.bus);
         const o = [[50, 0], [50, 7], [57, -4]].map(([m, det]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = midi(m); o.detune.value = det; o.connect(f); o.start(t); return o; });
         this.hm = { f, g, o };
       }
       if (!this.hm) return;
-      if (level <= .05) { const h = this.hm; this.hm = null; h.g.gain.setTargetAtTime(0, t, 1.2); h.o.forEach(o => o.stop(t + 6)); return; }
-      this.hm.g.gain.setTargetAtTime(.012 + level * .05, t, 1.4);
+      if (level <= .22) { const h = this.hm; this.hm = null; h.g.gain.setTargetAtTime(0, t, 1.2); h.o.forEach(o => o.stop(t + 6)); return; }
+      this.hm.g.gain.setTargetAtTime(.006 + level * .03, t, 1.6);
     },
     /* a gentle bell once every few bars in an alarm, so the state is noticeable without being loud */
     sonar(t, pan) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(659.3, t); o.frequency.exponentialRampToValueAtTime(622.3, t + 2.4); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.04, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + 2.8); o.connect(g); o.start(t); o.stop(t + 2.9); this.out(g, pan, .45); },
@@ -320,16 +318,23 @@
       lp.type = 'lowpass'; lp.frequency.value = 1500; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + .6);
       car.connect(lp); lp.connect(v); car.start(t); mod.start(t); car.stop(t + .65); mod.stop(t + .65); this.out(v, pan, .2);
     },
+    /* traffic: a short, soft wooden tick that is gone in a third of a second */
+    tick(m, t, g = .035, pan = 0) {
+      const c = this.ctx, f = midi(m), v = c.createGain();
+      v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + .3);
+      [[1, 1], [3.98, .05]].forEach(([r, a], j) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = f * r; og.gain.setValueAtTime(a, t); if (j) og.gain.exponentialRampToValueAtTime(.0001, t + .05); o.connect(og); og.connect(v); o.start(t); o.stop(t + .34); });
+      this.out(v, pan, .03);
+    },
     /* the state changed: two soft notes, falling when things get worse, rising when they get better */
-    cue(dir, t) { const a = dir < 0 ? [74, 69] : [69, 76]; this.glass(a[0], t, .07, 2.2, -.15, .4); this.glass(a[1], t + .22, .065, 2.6, .15, .4); },
-    sparkle(t) { [62, 66, 69, 71, 74, 76, 78, 81].forEach((m, j) => this.glass(m, t + j * .09, .04, 1.9, -.5 + j * .14, .4)); },
-    evidence(t, pan) { this.glass(76, t, .05, 1.6, pan, .35); this.glass(81, t + .14, .038, 1.4, pan, .35); },
-    merged(t) { [62, 66, 69, 73, 76, 81].forEach((m, j) => this.glass(m, t + j * .12, .055, 3, -.4 + j * .16, .35)); },
-    fanfare(t) { const st = 60 / MOODS.resolve.bpm / 4; [62, 66, 69, 74, 78].forEach((m, j) => this.glass(m, t + j * st, .06, 3, -.3 + j * .15, .35)); },
+    cue(dir, t) { const a = dir < 0 ? [74, 69] : [69, 76]; this.glass(a[0], t, .045, .9, -.15, .08); this.glass(a[1], t + .2, .042, 1.1, .15, .08); },
+    sparkle(t) { [62, 66, 69, 71, 74, 76, 78, 81].forEach((m, j) => this.glass(m, t + j * .09, .03, 1, -.5 + j * .14, .08)); },
+    evidence(t, pan) { this.glass(76, t, .036, .8, pan, .06); this.glass(81, t + .14, .028, .7, pan, .06); },
+    merged(t) { [62, 66, 69, 73, 76, 81].forEach((m, j) => this.glass(m, t + j * .12, .038, 1.2, -.4 + j * .16, .35)); },
+    fanfare(t) { const st = 60 / MOODS.resolve.bpm / 4; [62, 66, 69, 74, 78].forEach((m, j) => this.glass(m, t + j * st, .04, 1.2, -.3 + j * .15, .35)); },
     chime(kind, t) {
       if (kind === 'acc') this.evidence(t, .15);
-      else if (kind === 'good') { this.glass(69, t, .055); this.glass(74, t + .18, .05); this.glass(78, t + .36, .045); }
-      else if (kind === 'crit') { this.drop(57, t, .3, .12); this.glass(62, t + .02, .05, 2.6); }
+      else if (kind === 'good') { this.glass(69, t, .04, 1); this.glass(74, t + .18, .036, 1); this.glass(78, t + .36, .032, 1.2); }
+      else if (kind === 'crit') { this.drop(57, t, .3, .1); }
     }
   };
 
@@ -347,7 +352,7 @@
         const m = moodNow();
         const b = bpmNow(m); if (b !== this.bpm) { this.bpm = b; if (A) AUD.tremO.frequency.setTargetAtTime(b / 60, t, .5); this.vis('mood', t, m); }
         if (m !== this.mood) { const from = this.mood; this.mood = m; this.ci = 0; this.nextChord = i + 32; if (A) AUD.setMood(m, t, 0, from); this.vis('mood', t, m); }
-        else if (i >= this.nextChord) { this.nextChord = i + 32; this.ci = (this.ci + 1) % 4; if (A) AUD.pad(MOODS[m].chords[this.ci], t); }
+        else if (i >= this.nextChord) { this.nextChord = i + 32; this.ci = (this.ci + 1) % 4; }
         if (A) { AUD.heart(t, 1 + (trafficK() - 1) * .25 + (this.mood === 'alarm' ? .1 : 0)); AUD.levels(t); }
         this.vis('beat', t);
       }
@@ -356,12 +361,11 @@
       if (Math.random() < Math.min(.85, M.p * Math.pow(trafficK(), 1.15) * (i % 4 === 0 ? 1.3 : i % 2 === 0 ? 1 : .6))) {
         const s = sectPick(), k = 3 + Math.floor(Math.random() * 3), sc = M.scale;
         this.mi = clamp(this.mi + pick([-2, -1, -1, 0, 1, 1, 2, -3, 3]), 0, sc.length - 1);
-        if (A && Math.random() < M.a) AUD.glass(sc[this.mi], t, .045 + Math.random() * .03, 2.4, panOf(s));
+        if (A && Math.random() < M.a * .8) AUD.tick(sc[this.mi], t, .032 + Math.random() * .018, panOf(s));
         this.vis('note', t, { s, k, bad: false });
       }
       if (mood === 'alarm') {
         if (i % 4 === 0 && A) AUD.pluck(OST.alarm[(i >> 2) % 4], t, .026, (i >> 2) % 2 ? .2 : -.2);
-        if (i % 64 === 8 && A) AUD.sonar(t, panOf(1));
       } else if (mood === 'tense') {
         if (i % 8 === 4 && A) AUD.pluck(OST.tense[(i >> 3) % 4], t, .022, 0);
       } else if (mood === 'strain') {
@@ -377,6 +381,8 @@
     }
   };
   COND.mood = moodNow(); COND.bpm = bpmNow(COND.mood);
+  new MutationObserver(() => themeSync()).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+  { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => themeSync()); }
   on('feed', it => { if (AUD.on && ['acc', 'good', 'crit'].includes(it.kind)) AUD.chime(it.kind, COND.nextT); });
   let fanfare = false;
   on('inc', () => {
@@ -537,15 +543,44 @@
   }
   function discLand() { if (!DISC || DISC.landed) return; DISC.landed = true; SECT[4].n++; total++; if (PV.on) PV.buildStatic(); PV.ui(); }
 
-  /* ---------- the picture ---------- */
-  const SPR = {};
-  [['base', '176,190,222'], ['white', '255,255,255'], ['red', '255,107,107'], ['amber', '242,176,74'], ['green', '79,217,154'], ['acc', '146,166,210'], ['orange', '255,160,90']].forEach(([k, c]) => {
+  /* ---------- the picture ----------
+     Drawn with the night colours. In day mode every colour is swapped for its day twin as it is set on the canvas,
+     glows are painted instead of added, and the sprites come from a darker set. */
+  let DAY = false;
+  const DMAP = { '146,166,210': '59,90,150', '176,190,222': '78,98,140', '255,255,255': '34,44,66', '230,238,246': '40,50,70', '232,240,248': '30,38,56',
+    '255,107,107': '214,59,59', '79,217,154': '30,150,95', '242,176,74': '196,124,18', '255,160,90': '205,105,40', '160,140,240': '106,76,192',
+    '9,11,18': '240,243,247', '4,8,13': '240,243,247', '180,187,202': '72,82,102' };
+  const DHEX = { '#e6edf5': '#1f2736', '#ffffff': '#1a2233', '#ff8a8a': '#c43a3a', '#ffb27a': '#b8621f', '#4fd99a': '#1d8a57', '#f2c27a': '#9a6400',
+    '#92a6d2': '#3b5a96', '#d2dbee': '#2c4474', '#121826': '#ffffff' };
+  const dayCol = v => typeof v !== 'string' || !DAY ? v : DHEX[v.toLowerCase()] || v.replace(/\d+,\s*\d+,\s*\d+/, m => DMAP[m.replace(/\s/g, '')] || m);
+  function dayWrap(x) {
+    if (x.__day) return x; x.__day = 1;
+    const P = CanvasRenderingContext2D.prototype, d = n => Object.getOwnPropertyDescriptor(P, n);
+    const ss = d('strokeStyle'), fs = d('fillStyle'), go = d('globalCompositeOperation');
+    Object.defineProperty(x, 'strokeStyle', { get() { return ss.get.call(this); }, set(v) { ss.set.call(this, dayCol(v)); } });
+    Object.defineProperty(x, 'fillStyle', { get() { return fs.get.call(this); }, set(v) { fs.set.call(this, dayCol(v)); } });
+    Object.defineProperty(x, 'globalCompositeOperation', { get() { return go.get.call(this); }, set(v) { go.set.call(this, DAY && v === 'lighter' ? 'source-over' : v); } });
+    return x;
+  }
+  const mkSpr = (c, day) => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(.18, `rgba(${c},.85)`); g.addColorStop(.42, `rgba(${c},.22)`); g.addColorStop(1, `rgba(${c},0)`);
-    x.fillStyle = g; x.fillRect(0, 0, 64, 64); SPR[k] = cv;
-  });
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (day) { g.addColorStop(0, `rgba(${c},.95)`); g.addColorStop(.2, `rgba(${c},.7)`); g.addColorStop(.42, `rgba(${c},.1)`); g.addColorStop(1, `rgba(${c},0)`); }
+    else { g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(.18, `rgba(${c},.85)`); g.addColorStop(.42, `rgba(${c},.22)`); g.addColorStop(1, `rgba(${c},0)`); }
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return cv;
+  };
+  const SPRN = {}, SPRD = {};
+  [['base', '176,190,222'], ['white', '255,255,255'], ['red', '255,107,107'], ['amber', '242,176,74'], ['green', '79,217,154'], ['acc', '146,166,210'], ['orange', '255,160,90']].forEach(([k, c]) => { SPRN[k] = mkSpr(c); SPRD[k] = mkSpr(DMAP[c] || c, true); });
+  const SPR = Object.assign({}, SPRN);
   const NSPR = [SPR.base, SPR.amber, SPR.red, SPR.green];
   const STSPR = { ok: SPR.white, warn: SPR.amber, serious: SPR.amber, crit: SPR.red, recover: SPR.green };
+  const isDay = () => { const cs = getComputedStyle(document.documentElement).colorScheme.trim(); return cs === 'light' || (cs !== 'dark' && !matchMedia('(prefers-color-scheme: dark)').matches); };
+  function themeSync() {
+    const d = isDay(); if (d === DAY) return; DAY = d;
+    Object.assign(SPR, DAY ? SPRD : SPRN); NSPR.splice(0, 4, SPR.base, SPR.amber, SPR.red, SPR.green);
+    Object.assign(STSPR, { ok: SPR.white, warn: SPR.amber, serious: SPR.amber, crit: SPR.red, recover: SPR.green });
+    PV.flashes = []; PV.parts = []; if (PV.on) PV.buildStatic();
+  }
   const FONT = '"IBM Plex Sans Hebrew",system-ui,sans-serif';
   const agentHot = g => g.busy || !['ok', 'recover'].includes(E_[g.node].status);
   const heatRGB = cpu => cpu >= 90 ? '255,107,107' : cpu >= 78 ? '255,160,90' : cpu >= 60 ? '242,176,74' : '146,166,210';
@@ -561,6 +596,44 @@
     on: false, raf: 0, w: 0, h: 0, dpr: 1, R: 1, cx: 0, cy: 0, px: new Float32Array(N), py: new Float32Array(N),
     parts: [], flashes: [], waves: [], comets: {}, time: 0, last: 0, beat: 0, hover: null, spawnAcc: 0, linkAcc: {},
     modeT: 'svc', mt: 0, lastMt: -1, autoSet: false,
+    /* zoom and pan: the base layout fits the canvas, the view scales it around a moving centre */
+    z: 1, zt: 1, ox: 0, oy: 0, oxt: 0, oyt: 0, vkey: '', bR: 0, bcx: 0, bcy: 0,
+    view(force) {
+      const key = this.z.toFixed(4) + ',' + this.ox.toFixed(1) + ',' + this.oy.toFixed(1);
+      if (!force && key === this.vkey) return false;
+      this.vkey = key; this.R = this.bR * this.z; this.cx = this.bcx + this.ox; this.cy = this.bcy + this.oy; this.lastMt = -1; return true;
+    },
+    clampPan() { if (this.zt <= 1) { this.oxt = this.oyt = 0; return; } const m = this.bR * this.zt; this.oxt = clamp(this.oxt, -m, m); this.oyt = clamp(this.oyt, -m, m); },
+    /* zoom keeping the point under (mx, my) where it is */
+    zoomTo(z, mx = this.bcx, my = this.bcy) {
+      z = clamp(z, 1, 8); if (!this.bR) { this.zt = 1; this.oxt = this.oyt = 0; return; }
+      const u = (mx - this.bcx - this.oxt) / (this.bR * this.zt), v = (my - this.bcy - this.oyt) / (this.bR * this.zt);
+      this.zt = z; this.oxt = mx - this.bcx - u * this.bR * z; this.oyt = my - this.bcy - v * this.bR * z;
+      this.clampPan(); this.zoomUI();
+    },
+    focusOn(u, v, z) { this.zt = clamp(z, 1, 8); this.oxt = -u * this.bR * this.zt; this.oyt = -v * this.bR * this.zt; this.clampPan(); this.zoomUI(); },
+    /* where the trouble is right now: the shared server, the failing components, a server running hot, or a new component */
+    problem() {
+      const infra = this.modeT === 'infra';
+      if (infra && PS.root) { const h = HOSTS[PS.root.host]; return { u: Math.cos(h.am) * .64, v: Math.sin(h.am) * .64, z: 2.6 }; }
+      const bad = STARS.filter(st => !['ok', 'recover'].includes(E_[st.id].status));
+      if (bad.length) {
+        let u = 0, v = 0; bad.forEach(st => { u += st.ux; v += st.uy; }); u /= bad.length; v /= bad.length;
+        const spread = Math.max(...bad.map(st => Math.hypot(st.ux - u, st.uy - v)));
+        return { u, v, z: clamp(.45 / Math.max(.1, spread), 1.8, 4) };
+      }
+      if (infra) { const H = hottest(); if (H.cpu >= 85) return { u: Math.cos(H.am) * .64, v: Math.sin(H.am) * .64, z: 2.6 }; }
+      if (DISC && !DISC.landed) return { u: DISC.ux, v: DISC.uy, z: 2.4 };
+      return null;
+    },
+    focusProblem() { const f = this.problem(); if (f) this.focusOn(f.u, f.v, f.z); },
+    zoomUI() {
+      const sec = $('#pulse'); if (!sec) return;
+      sec.classList.toggle('zoomed', this.zt > 1.01);
+      const r = $('#pv-z0'); if (r) r.disabled = this.zt <= 1.01;
+      const lab = $('#pv-zl'); if (lab) lab.textContent = this.zt > 1.01 ? '×' + this.zt.toFixed(1) : '';
+      const f = $('#pv-focus'); if (f) f.hidden = !this.problem();
+    },
     event(type, d) {
       if (!this.on) return;
       if (type === 'beat') { this.beat = 1; if (!REDUCE) this.waves.push({ t: this.time, c: MOODS[COND.mood].wave }); }
@@ -580,9 +653,11 @@
       cv.width = Math.round(this.w * this.dpr); cv.height = Math.round(this.h * this.dpr);
       const side = this.side && getComputedStyle(this.side).position === 'absolute' ? this.side.offsetWidth + 40 : 0;
       this.small = this.w < 640;
-      if (side) { const aw = this.w - side; this.cx = aw / 2; this.cy = this.h / 2 - 12; this.R = Math.max(90, Math.min(aw / 2 - 40, this.h / 2 - 66)); }
-      else { this.cx = this.w / 2; this.cy = this.h / 2; this.R = Math.max(80, Math.min(this.w, this.h) / 2 - (this.small ? 30 : 40)); }
-      this.lastMt = -1; this.positions();
+      const R0 = this.bR;
+      if (side) { const aw = this.w - side; this.bcx = aw / 2; this.bcy = this.h / 2 - 12; this.bR = Math.max(90, Math.min(aw / 2 - 40, this.h / 2 - 66)); }
+      else { this.bcx = this.w / 2; this.bcy = this.h / 2; this.bR = Math.max(80, Math.min(this.w, this.h) / 2 - (this.small ? 30 : 40)); }
+      if (R0) { const k = this.bR / R0; this.ox *= k; this.oy *= k; this.oxt *= k; this.oyt *= k; }
+      this.view(true); this.positions();
       this.buildStatic();
     },
     X(u) { return this.cx + u * this.R; }, Y(v) { return this.cy + v * this.R; },
@@ -596,7 +671,7 @@
     /* a label rendered flat by the browser (so Hebrew, Latin and digits keep their order), then bent along the rim strip by strip */
     arcLabel(x, name, count, am, r) {
       const dpr = this.dpr, fs = this.small ? 10.5 : 12.5, h = Math.ceil(fs * 1.6);
-      const t = this.lab = this.lab || document.createElement('canvas'), c = t.getContext('2d');
+      const t = this.lab = this.lab || document.createElement('canvas'), c = dayWrap(t.getContext('2d'));
       const f1 = `600 ${fs}px ${FONT}`, f2 = `500 ${fs - 1}px "IBM Plex Mono",monospace`;
       c.font = f1; const w1 = c.measureText(name).width; c.font = f2; const w2 = c.measureText(count).width;
       const w = Math.ceil(w1 + 7 + w2 + 2);
@@ -611,9 +686,12 @@
       }
     },
     layer(c) {
-      c.width = this.w * this.dpr; c.height = this.h * this.dpr;
-      const x = c.getContext('2d'); x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      const { cx, cy } = this, bg = x.createRadialGradient(cx, cy, 0, cx, cy, Math.max(this.w, this.h) * .7); bg.addColorStop(0, '#171d2b'); bg.addColorStop(.55, '#0f131c'); bg.addColorStop(1, '#090b11');
+      const W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr);
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const x = dayWrap(c.getContext('2d')); x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      const { cx, cy } = this, bg = x.createRadialGradient(cx, cy, 0, cx, cy, Math.max(this.w, this.h) * .7);
+      if (DAY) { bg.addColorStop(0, '#fbfcfd'); bg.addColorStop(.55, '#f1f3f7'); bg.addColorStop(1, '#e8ebf0'); }
+      else { bg.addColorStop(0, '#171d2b'); bg.addColorStop(.55, '#0f131c'); bg.addColorStop(1, '#090b11'); }
       x.fillStyle = bg; x.fillRect(0, 0, this.w, this.h); return x;
     },
     buildStatic() {
@@ -679,6 +757,10 @@
       const dt = Math.min(.05, (now - this.last) / 1000 || .016); this.last = now;
       if (REDUCE && this.time > 0 && now - (this.lastDraw || 0) < 250) return;
       this.lastDraw = now; this.time += dt;
+      { const f = REDUCE ? 1 : 1 - Math.exp(-dt * 7);
+        this.z += (this.zt - this.z) * f; this.ox += (this.oxt - this.ox) * f; this.oy += (this.oyt - this.oy) * f;
+        if (Math.abs(this.zt - this.z) < .002) this.z = this.zt; if (Math.abs(this.oxt - this.ox) < .3) this.ox = this.oxt; if (Math.abs(this.oyt - this.oy) < .3) this.oy = this.oyt;
+        if (this.view()) this.buildStatic(); }
       const x = this.ctx, { w, dpr, R, cx, cy } = this, T_ = this.time;
       if (!w) return;
       /* morph between the two views */
@@ -815,7 +897,7 @@
       }
       /* labels: what is wrong, what changed, what you point at */
       STARS.forEach(st => {
-        const e = E_[st.id], show = e.status !== 'ok' || e.changed || (this.hover && this.hover.id === st.id);
+        const e = E_[st.id], show = e.status !== 'ok' || e.changed || this.z >= 1.7 || (this.hover && this.hover.id === st.id);
         if (!show) return;
         const sx = this.X(st.ux), sy = this.Y(st.uy), d = Math.hypot(st.ux, st.uy) || 1, ux = st.ux / d, uy = st.uy / d;
         if (e.changed) { x.save(); x.translate(sx - ux * 16, sy - uy * 16); x.rotate(Math.PI / 4); x.fillStyle = '#92a6d2'; x.fillRect(-4, -4, 8, 8); x.restore(); }
@@ -956,7 +1038,7 @@
       const ok = await AUD.start();
       if (!ok) { toast('acc', 'אין צליל', 'הדפדפן לא מאפשר צליל בדף הזה', ''); return; }
       COND.run(true);
-      toast('acc', 'המוזיקה פועלת', 'יותר תעבורה: יותר תווים ודופק מהיר. שגיאות: נקישת עץ מהצד שבו הן קורות. עומס CPU: זמזום חם. כל שינוי מצב: שני תווים, יורדים להחמרה ועולים לשיפור', '');
+      toast('acc', 'הצליל פועל', 'תעבורה: נקישות רכות, ויותר תעבורה מאיצה את הדופק. שגיאות: נקישה נמוכה מהצד שבו הן קורות. שרת עמוס: זמזום חלש. שינוי מצב: שני תווים קצרים', '');
     }
     soundUI();
   }
@@ -968,7 +1050,9 @@
     head: () => ({ title: 'דופק הארגון', crumb: 'Better HQ · כל הארגון' }),
     render: () => `<section class="pulse" id="pulse">
       <canvas id="pv-c" role="img" aria-label="כל רכיבי הארגון כמפה חיה: תחומים עסקיים ושכבות טכנולוגיות, או שרתים פיזיים ו-VMs. בקשות נעות ביניהם וסוכנים בעבודה"></canvas>
-      <div class="pv-hud pv-view"><div class="pv-seg" role="group" aria-label="תצוגה"><button data-m="svc" aria-pressed="${PV.modeT === 'svc'}">שירותים</button><button data-m="infra" aria-pressed="${PV.modeT === 'infra'}">תשתית · VMs</button></div><button class="pv-btn ic" id="pv-wall" aria-label="מסך קיר" title="מסך קיר"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+      <div class="pv-hud pv-view"><div class="pv-seg" role="group" aria-label="תצוגה"><button data-m="svc" aria-pressed="${PV.modeT === 'svc'}">שירותים</button><button data-m="infra" aria-pressed="${PV.modeT === 'infra'}">תשתית · VMs</button></div><button class="pv-btn ic" id="pv-wall" aria-label="מסך קיר" title="מסך קיר"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <span class="pv-zoom" role="group" aria-label="זום"><button class="pv-btn ic" id="pv-zin" aria-label="התקרבות" title="התקרבות (+, גלגלת או צביטה)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="pv-btn ic" id="pv-zout" aria-label="התרחקות" title="התרחקות (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="pv-btn ic" id="pv-z0" aria-label="כל הארגון" title="חזרה לכל הארגון (0)" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/></svg></button><b class="mono" id="pv-zl"></b></span>
+        <button class="pv-btn sm fx" id="pv-focus" hidden title="התמקדות בבעיה (F)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg><span>לבעיה</span></button></div>
       <div class="pv-hud pv-side">
         <div class="pv-title"><h2>דופק הארגון</h2><p>כל <b id="pv-total">${nf.format(total)}</b> הרכיבים של הבנק, חיים. כל אור הוא בקשה, והבקשות שמגיעות לליבה מנגנות תווים.</p></div>
         <div class="pv-ctl"><button class="pv-btn pri ${AUD.on ? 'on' : ''}" id="pv-sound"><b class="eq"><i></i><i></i><i></i><i></i></b><span>${AUD.on ? 'השתקה' : 'הפעלת המוזיקה'}</span></button></div>
@@ -980,12 +1064,12 @@
       <div class="pv-hud pv-legend" id="pv-legend" aria-label="מקרא"></div>
     </section>`,
     mount(el) {
-      PV.cv = $('#pv-c', el); PV.side = $('.pv-side', el); PV.ctx = PV.cv.getContext('2d'); PV.on = true; PV.last = performance.now();
+      PV.cv = $('#pv-c', el); PV.side = $('.pv-side', el); PV.ctx = dayWrap(PV.cv.getContext('2d')); themeSync(); PV.on = true; PV.last = performance.now();
       PV.mt = PV.modeT === 'infra' ? 1 : 0; PV.lastMt = -1;
       PV.ro = new ResizeObserver(() => PV.resize()); PV.ro.observe(PV.cv); PV.resize();
       PV.parts = []; PV.flashes = []; PV.waves = [];
       recolor(); PV.caption(); PV.moodUI(); PV.legendUI(); PV.ui();
-      PV.si2 = setInterval(() => PV.stats(), 600);
+      PV.si2 = setInterval(() => { PV.stats(); PV.zoomUI(); }, 600);
       COND.run(true);
       PV.raf = requestAnimationFrame(t => PV.frame(t));
       $('#pv-sound', el).addEventListener('click', toggleSound);
@@ -993,7 +1077,34 @@
       const wall = $('#pv-wall', el), sec = $('#pulse', el);
       PV.wall = on => { sec.classList.toggle('wall', on); document.body.classList.toggle('wall-on', on); wall.setAttribute('aria-label', on ? 'יציאה ממסך קיר' : 'מסך קיר'); wall.title = on ? 'יציאה ממסך קיר (Esc)' : 'מסך קיר'; setTimeout(() => PV.resize(), 30); };
       wall.addEventListener('click', () => PV.wall(!sec.classList.contains('wall')));
-      PV.key = e => { if (e.key === 'Escape' && sec.classList.contains('wall')) PV.wall(false); };
+      PV.key = e => {
+        if (e.key === 'Escape' && sec.classList.contains('wall')) PV.wall(false);
+        if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(e.target.tagName) || document.querySelector('.pal.open, .modal.open')) return;
+        if (e.key === '+' || e.key === '=') PV.zoomTo(PV.zt * 1.6); else if (e.key === '-') PV.zoomTo(PV.zt / 1.6); else if (e.key === '0') PV.zoomTo(1);
+        else if (e.key === 'f' || e.key === 'F' || e.key === 'כ') PV.focusProblem();
+      };
+      $('#pv-zin', el).addEventListener('click', () => PV.zoomTo(PV.zt * 1.6));
+      $('#pv-zout', el).addEventListener('click', () => PV.zoomTo(PV.zt / 1.6));
+      $('#pv-z0', el).addEventListener('click', () => PV.zoomTo(1));
+      $('#pv-focus', el).addEventListener('click', () => PV.focusProblem());
+      { const cv = PV.cv, pts = new Map(); let pinch = null, moved = 0;
+        const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        cv.addEventListener('wheel', e => { e.preventDefault(); const [mx, my] = pos(e); PV.zoomTo(PV.zt * Math.exp(-clamp(e.deltaY, -120, 120) * .0022), mx, my); }, { passive: false });
+        cv.addEventListener('dblclick', e => { const [mx, my] = pos(e); PV.zoomTo(PV.zt * 2, mx, my); });
+        cv.addEventListener('pointerdown', e => {
+          pts.set(e.pointerId, pos(e)); moved = 0;
+          if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: PV.zt }; }
+          if (PV.zt > 1.01 || pts.size === 2) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
+        });
+        cv.addEventListener('pointermove', e => {
+          if (!pts.has(e.pointerId)) return; const p = pos(e), q = pts.get(e.pointerId); pts.set(e.pointerId, p);
+          if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; PV.zoomTo(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); moved = 99; return; }
+          if (PV.zt > 1.01) { const dx = p[0] - q[0], dy = p[1] - q[1]; moved += Math.abs(dx) + Math.abs(dy); PV.oxt += dx; PV.oyt += dy; PV.clampPan(); PV.ox = PV.oxt; PV.oy = PV.oyt; }
+        });
+        const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+        cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+        cv.addEventListener('click', e => { if (moved > 6) e.stopImmediatePropagation(); }, true);
+      }
       document.addEventListener('keydown', PV.key);
       PV.cv.addEventListener('pointermove', e => {
         const h = PV.pick(e); PV.hover = h && h.star ? h.star : null; PV.cv.classList.toggle('pt', !!PV.hover);
@@ -1004,6 +1115,7 @@
     },
     on(ev) {
       if (ev === 'status' || ev === 'reset') recolor();
+      if (ev === 'reset') PV.zoomTo(1);
       if (ev === 'feed' || ev === 'reset') PV.caption();
       if (['reset', 'inc', 'approvals', 'run'].includes(ev)) PV.ui();
     },
