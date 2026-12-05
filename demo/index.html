@@ -13,19 +13,20 @@
 /* Layout: a control-room board. Sticky header, a compact KPI strip, then the system map
    (top = outside world, bottom = data) beside a side drawer for agents, drill-down and the incident. */
 :root{
-  --bg:#f1f3f6;
+  --bg:#f3f4f8;
   --surface:#ffffff;
-  --surface-2:#f6f8fa;
-  --ink:#0f1a2a;
-  --ink-2:#455266;
+  --surface-2:#f6f7fb;
+  --ink:#111a33;
+  --ink-2:#47526e;
   --ink-3:#778397;
-  --line:#d4dae2;
-  --edge:#a9b3c1;
-  --accent:#0b5f8c;
+  --line:#d6dbe8;
+  --edge:#a6afc6;
+  --accent:#2d50b4;
   --accent-ink:#ffffff;
-  --accent-soft:#e2eef6;
+  --accent-soft:#e8edf8;
+  --brand:#ffc10e; --brand-hover:#ffb70e; --brand-ink:#18285f;
   --gap:#6a4ce2;
-  --agent:#14243b;
+  --agent:#18285f;
   --agent-ink:#ffffff;
   --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
   --good-tint:#e7f6ea; --warn-tint:#fff5dc; --serious-tint:#fdede4; --crit-tint:#fce7e7;
@@ -36,18 +37,18 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0c121b; --surface:#131b26; --surface-2:#17202c; --ink:#e6ebf2; --ink-2:#a6b1c1; --ink-3:#768397;
-    --line:#263243; --edge:#4b596d; --accent:#5aa9d6; --accent-ink:#06121c; --accent-soft:#15314a; --gap:#9887ef;
-    --agent:#e6ebf2; --agent-ink:#0c121b;
+    --bg:#0a0f1f; --surface:#111831; --surface-2:#16203d; --ink:#e7eaf4; --ink-2:#aab3cc; --ink-3:#8691ad;
+    --line:#243155; --edge:#4b5a80; --accent:#9fb5f2; --accent-ink:#0f1838; --accent-soft:#1d2850; --gap:#9887ef;
+    --agent:#e7eaf4; --agent-ink:#0a0f1f;
     --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
     --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0c121b; --surface:#131b26; --surface-2:#17202c; --ink:#e6ebf2; --ink-2:#a6b1c1; --ink-3:#768397;
-  --line:#263243; --edge:#4b596d; --accent:#5aa9d6; --accent-ink:#06121c; --accent-soft:#15314a; --gap:#9887ef;
-  --agent:#e6ebf2; --agent-ink:#0c121b;
+  --bg:#0a0f1f; --surface:#111831; --surface-2:#16203d; --ink:#e7eaf4; --ink-2:#aab3cc; --ink-3:#8691ad;
+  --line:#243155; --edge:#4b5a80; --accent:#9fb5f2; --accent-ink:#0f1838; --accent-soft:#1d2850; --gap:#9887ef;
+  --agent:#e7eaf4; --agent-ink:#0a0f1f;
   --good-tint:#10301a; --warn-tint:#33280c; --serious-tint:#36200f; --crit-tint:#3a1517;
   --good-ink:#62d27a; --warn-ink:#f6c65a; --serious-ink:#f5a37b; --crit-ink:#f28a8a;
   color-scheme:dark;
@@ -66,7 +67,7 @@ button{font:inherit;color:inherit}
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
 .top-in{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.mark{width:30px;height:30px;border-radius:7px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.mark{width:30px;height:30px;border-radius:7px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
 .brand h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
 .brand small{display:block;color:var(--ink-3);font-size:12px;line-height:1.2}
 .clock{font-family:var(--font-mono);font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2)}
@@ -77,8 +78,8 @@ button{font:inherit;color:inherit}
 .spacer{flex:1 1 auto}
 .btn{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--ink)}
 .btn:hover{border-color:var(--ink-3)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.primary:hover{filter:brightness(1.07)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.btn.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
 .btn.danger{background:var(--crit);border-color:var(--crit);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:focus-visible,.seg button:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
