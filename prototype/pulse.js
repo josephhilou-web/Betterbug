@@ -120,6 +120,11 @@
   const esxHosts = HOSTS.filter(h => !h.c.phys);
   const hottest = () => esxHosts.reduce((m, h) => h.cpu > m.cpu ? h : m, esxHosts[0]);
   const hotLevel = () => clamp((hottest().cpu - 62) / 34);
+  /* live traffic, shared by the stats tile and the music: requests per second and its ratio to a normal morning */
+  const RPS0 = 11800;
+  const liveRps = () => RPS0 + 900 * Math.sin(performance.now() / 7000) + Math.random() * 180 + (INF.L - 1) * 2350;
+  const trafficK = () => clamp((RPS0 + (INF.L - 1) * 2350) / RPS0, .6, 2.4);
+  const errLevel = () => clamp(S.failRate / 64);
   const hostLevel = h => h.cpu == null ? 0 : h.cpu >= 90 ? 2 : h.cpu >= 78 ? 1 : 0;
 
   /* the infrastructure simulation: CPU follows the load that enters through API Connect */
@@ -156,17 +161,24 @@
   }
 
   /* ---------- music ----------
-     Soft by design: warm sines in the middle register, no noise, no metallic partials, nothing faster than quarter notes in the background.
-     Each state is still easy to tell apart: the harmony and pulse change, errors drop a low wooden note, load adds a low warm hum. */
+     Soft timbres (warm sines, no noise, no metallic partials) at a level that laptop and phone speakers can actually play:
+     everything that carries meaning sits above 150 Hz. The music follows the live numbers, not only the state:
+       traffic   → how many notes play, and the tempo of the heartbeat
+       errors    → a wooden knock from the side of the organisation where they happen, more errors, more knocks
+       CPU load  → a warm hum that grows with the hottest server
+       the state → the harmony (calm, load, tense, alarm, recovery), with a short cue whenever it changes */
   const MOODS = {
-    calm: { name: 'רגוע', bpm: 62, filt: 900, p: .22, a: .6, wave: '138,164,240', chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 57, 64]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78] },
-    strain: { name: 'עומס', bpm: 68, filt: 820, p: .22, a: .5, wave: '255,160,90', chords: [[50, 55, 57, 64], [48, 55, 57, 62], [46, 53, 57, 62], [45, 52, 55, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] },
-    tense: { name: 'מתוח', bpm: 66, filt: 780, p: .22, a: .5, wave: '242,176,74', chords: [[50, 57, 60, 65], [46, 53, 57, 62], [43, 50, 53, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
-    alarm: { name: 'אזעקה', bpm: 72, filt: 720, p: .22, a: .45, wave: '255,107,107', chords: [[50, 57, 60, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
-    resolve: { name: 'החלמה', bpm: 64, filt: 1300, p: .26, a: .65, wave: '79,217,154', chords: [[50, 57, 62, 66, 69], [43, 50, 59, 62, 66], [45, 52, 57, 61, 64], [50, 57, 61, 64, 69]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81] }
+    calm: { name: 'רגוע', bpm: 62, filt: 1100, p: .22, a: .75, wave: '138,164,240', chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 57, 64]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78] },
+    strain: { name: 'עומס', bpm: 66, filt: 1000, p: .22, a: .7, wave: '255,160,90', chords: [[50, 55, 57, 64], [48, 55, 57, 62], [46, 53, 57, 62], [45, 52, 55, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] },
+    tense: { name: 'מתוח', bpm: 66, filt: 950, p: .22, a: .65, wave: '242,176,74', chords: [[50, 57, 60, 65], [46, 53, 57, 62], [43, 50, 53, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
+    alarm: { name: 'אזעקה', bpm: 72, filt: 900, p: .22, a: .6, wave: '255,107,107', chords: [[50, 57, 60, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
+    resolve: { name: 'החלמה', bpm: 64, filt: 1500, p: .26, a: .8, wave: '79,217,154', chords: [[50, 57, 62, 66, 69], [43, 50, 59, 62, 66], [45, 52, 57, 61, 64], [50, 57, 61, 64, 69]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78, 81] }
   };
   const OST = { alarm: [62, 65, 69, 65], tense: [62, 69, 65, 69], strain: [50, 57, 50, 55] };
   const moodNow = () => { const st = ENT.map(e => e.status); return st.includes('crit') ? 'alarm' : S.inc && S.inc.status === 'open' ? 'tense' : hottest().cpu >= 80 ? 'strain' : st.includes('recover') ? 'resolve' : 'calm'; };
+  const MRANK = { calm: 0, resolve: 0, strain: 1, tense: 2, alarm: 3 };
+  /* the heartbeat speeds up with traffic and with a hot server: up to about +16 BPM on a heavy wave */
+  const bpmNow = m => Math.round(MOODS[m].bpm + (trafficK() - 1) * 11 + hotLevel() * 4);
   const midi = m => 440 * Math.pow(2, (m - 69) / 12);
   const panOf = s => Math.cos(SECT[s].am) * .6;
 
@@ -178,7 +190,7 @@
       this.master = c.createGain(); this.master.gain.value = 0;
       /* warm top end and gentle levelling, so nothing ever pokes out */
       const tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 4600; tone.Q.value = .2;
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -24; comp.knee.value = 24; comp.ratio.value = 2; comp.attack.value = .02; comp.release.value = .4;
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .35;
       this.master.connect(tone); tone.connect(comp); comp.connect(c.destination);
       /* a soft hall: noise impulse with a short pre-delay and a long, dark tail */
       const len = Math.floor(c.sampleRate * 4), ir = c.createBuffer(2, len, c.sampleRate), pre = Math.floor(c.sampleRate * .016);
@@ -198,7 +210,7 @@
       const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = 180; lfo.connect(lg); lg.connect(this.padF.frequency); lfo.start();
       this.padAmp = c.createGain(); this.padAmp.gain.value = 1;
       this.tremO = c.createOscillator(); this.tremG = c.createGain(); this.tremO.frequency.value = 1; this.tremG.gain.value = 0; this.tremO.connect(this.tremG); this.tremG.connect(this.padAmp.gain); this.tremO.start();
-      const pg = c.createGain(); pg.gain.value = .16; this.padF.connect(this.padAmp); this.padAmp.connect(pg); pg.connect(this.bus);
+      const pg = c.createGain(); pg.gain.value = .3; this.padF.connect(this.padAmp); this.padAmp.connect(pg); pg.connect(this.bus);
       return true;
     },
     out(node, pan, send) {
@@ -210,7 +222,7 @@
       if (!this.ctx && !this.init()) return false;
       try { await this.ctx.resume(); } catch (e) { return false; }
       this.on = true; const t = this.ctx.currentTime;
-      this.master.gain.cancelScheduledValues(t); this.master.gain.setValueAtTime(this.master.gain.value, t); this.master.gain.linearRampToValueAtTime(.5, t + 2.5);
+      this.master.gain.cancelScheduledValues(t); this.master.gain.setValueAtTime(this.master.gain.value, t); this.master.gain.linearRampToValueAtTime(.85, t + 1.5);
       COND.rebase(); this.setMood(COND.mood, t + .05, COND.ci); this.levels(t);
       return true;
     },
@@ -226,7 +238,7 @@
         this.ctx.suspend(); COND.rebase();
       }, 900);
     },
-    setMood(m, t, ci = 0) { const M = MOODS[m]; this.pad(M.chords[ci], t); this.padF.frequency.setTargetAtTime(M.filt, t, 1.6); this.drone(m === 'tense' || m === 'alarm', t); this.tremO.frequency.setValueAtTime(M.bpm / 60, t); this.tremG.gain.setTargetAtTime(m === 'alarm' ? .08 : 0, t, 1.2); },
+    setMood(m, t, ci = 0, from) { const M = MOODS[m]; if (from && from !== m) this.cue(MRANK[m] > MRANK[from] ? -1 : 1, t); this.pad(M.chords[ci], t); this.padF.frequency.setTargetAtTime(M.filt, t, 1.6); this.drone(m === 'tense' || m === 'alarm', t); this.tremO.frequency.setValueAtTime(bpmNow(m) / 60, t); this.tremG.gain.setTargetAtTime(m === 'alarm' ? .08 : 0, t, 1.2); },
     levels(t) {
       const m = COND.mood;
       this.hum(hotLevel(), t);
@@ -243,18 +255,20 @@
       });
       this.out(v, pan, send);
     },
+    /* lub-dub: a low sine for the body, its octave so small speakers can play it, and a very short soft tap for the attack */
     heart(t, s = 1) {
       [0, .19].forEach((d, i) => {
-        const c = this.ctx, o = c.createOscillator(), g = c.createGain(), at = t + d;
-        o.type = 'sine'; o.frequency.setValueAtTime(68, at); o.frequency.exponentialRampToValueAtTime(40, at + .2);
-        g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.1 * s * (i ? .45 : 1), at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .32);
-        o.connect(g); g.connect(this.dry); o.start(at); o.stop(at + .36);
+        const c = this.ctx, at = t + d, k = s * (i ? .5 : 1), g = c.createGain();
+        g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.2 * k, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .34);
+        [[1, 1], [2, .55]].forEach(([r, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(96 * r, at); o.frequency.exponentialRampToValueAtTime(54 * r, at + .2); og.gain.value = a; o.connect(og); og.connect(g); o.start(at); o.stop(at + .38); });
+        const tp = c.createOscillator(), tg = c.createGain(); tp.type = 'triangle'; tp.frequency.value = 330; tg.gain.setValueAtTime(.0001, at); tg.gain.exponentialRampToValueAtTime(.035 * k, at + .004); tg.gain.exponentialRampToValueAtTime(.0001, at + .06); tp.connect(tg); tg.connect(this.dry); tp.start(at); tp.stop(at + .08);
+        g.connect(this.dry);
       });
     },
     pad(notes, t) {
       this.voices.forEach(v => { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 1.5); v.o.forEach(o => o.stop(t + 8)); });
       this.voices = notes.map((m, j) => {
-        const c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + 3.8); g.connect(this.padF);
+        const c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.034, t + 2.6); g.connect(this.padF);
         const spec = [['triangle', 0, -4], ['sine', 0, 5]]; if (!j) spec.push(['sine', -12, 0]);
         const o = spec.map(([ty, oct, det]) => { const o = c.createOscillator(); o.type = ty; o.frequency.value = midi(m + oct); o.detune.value = det; o.connect(g); o.start(t); return o; });
         return { g, o };
@@ -264,9 +278,9 @@
     drone(on, t) {
       const c = this.ctx;
       if (on && !this.dr) {
-        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 220;
-        const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 5); f.connect(g); g.connect(this.bus);
-        const o = [[38, 0, 'triangle'], [38, 6, 'sine'], [45, 0, 'sine']].map(([m, det, ty]) => { const o = c.createOscillator(); o.type = ty; o.frequency.value = midi(m); o.detune.value = det; o.connect(f); o.start(t); return o; });
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+        const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + 4); f.connect(g); g.connect(this.bus);
+        const o = [[38, 0, 'triangle'], [50, 6, 'sine'], [57, 0, 'sine']].map(([m, det, ty]) => { const o = c.createOscillator(); o.type = ty; o.frequency.value = midi(m); o.detune.value = det; o.connect(f); o.start(t); return o; });
         this.dr = { g, o };
       } else if (!on && this.dr) { const d = this.dr; this.dr = null; d.g.gain.setTargetAtTime(0, t, 1.2); d.o.forEach(o => o.stop(t + 6)); }
     },
@@ -283,22 +297,22 @@
     hum(level, t) {
       const c = this.ctx;
       if (level > .05 && !this.hm) {
-        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320; const g = c.createGain(); g.gain.value = 0; f.connect(g); g.connect(this.bus);
-        const o = [[38, 0], [38, 9], [45, -4]].map(([m, det]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = midi(m); o.detune.value = det; o.connect(f); o.start(t); return o; });
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const g = c.createGain(); g.gain.value = 0; f.connect(g); g.connect(this.bus);
+        const o = [[50, 0], [50, 7], [57, -4]].map(([m, det]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = midi(m); o.detune.value = det; o.connect(f); o.start(t); return o; });
         this.hm = { f, g, o };
       }
       if (!this.hm) return;
       if (level <= .05) { const h = this.hm; this.hm = null; h.g.gain.setTargetAtTime(0, t, 1.2); h.o.forEach(o => o.stop(t + 6)); return; }
-      this.hm.g.gain.setTargetAtTime(.008 + level * .024, t, 1.6);
+      this.hm.g.gain.setTargetAtTime(.012 + level * .05, t, 1.4);
     },
     /* a gentle bell once every few bars in an alarm, so the state is noticeable without being loud */
-    sonar(t, pan) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(659.3, t); o.frequency.exponentialRampToValueAtTime(622.3, t + 2.4); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.018, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + 2.8); o.connect(g); o.start(t); o.stop(t + 2.9); this.out(g, pan, .45); },
+    sonar(t, pan) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(659.3, t); o.frequency.exponentialRampToValueAtTime(622.3, t + 2.4); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.04, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + 2.8); o.connect(g); o.start(t); o.stop(t + 2.9); this.out(g, pan, .45); },
     /* an error: a soft, low wooden note, heard from the side of the organisation where it happens */
-    drop(m, t, pan) {
+    drop(m, t, pan, g = .1) {
       const c = this.ctx, f = midi(m), v = c.createGain();
-      v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.04, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + .55);
-      [[1, 1, 'sine'], [2.01, .18, 'triangle']].forEach(([r, a, ty]) => { const o = c.createOscillator(), og = c.createGain(); o.type = ty; o.frequency.setValueAtTime(f * r * 1.03, t); o.frequency.exponentialRampToValueAtTime(f * r, t + .06); og.gain.value = a; o.connect(og); og.connect(v); o.start(t); o.stop(t + .6); });
-      this.out(v, pan, .15);
+      v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + .5);
+      [[1, 1, 'sine'], [2.01, .3, 'triangle'], [3.93, .07, 'sine']].forEach(([r, a, ty]) => { const o = c.createOscillator(), og = c.createGain(); o.type = ty; o.frequency.setValueAtTime(f * r * 1.03, t); o.frequency.exponentialRampToValueAtTime(f * r, t + .06); og.gain.value = a; o.connect(og); og.connect(v); o.start(t); o.stop(t + .6); });
+      this.out(v, pan, .18);
     },
     pluck(m, t, g = .012, pan = 0) {
       const c = this.ctx, f = midi(m), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), v = c.createGain(), lp = c.createBiquadFilter();
@@ -306,55 +320,63 @@
       lp.type = 'lowpass'; lp.frequency.value = 1500; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + .6);
       car.connect(lp); lp.connect(v); car.start(t); mod.start(t); car.stop(t + .65); mod.stop(t + .65); this.out(v, pan, .2);
     },
-    sparkle(t) { [62, 66, 69, 71, 74, 76, 78, 81].forEach((m, j) => this.glass(m, t + j * .09, .02, 1.9, -.5 + j * .14, .4)); },
-    evidence(t, pan) { this.glass(76, t, .022, 1.6, pan, .35); this.glass(81, t + .14, .016, 1.4, pan, .35); },
-    merged(t) { [62, 66, 69, 73, 76, 81].forEach((m, j) => this.glass(m, t + j * .12, .028, 3, -.4 + j * .16, .35)); },
-    fanfare(t) { const st = 60 / MOODS.resolve.bpm / 4; [62, 66, 69, 74, 78].forEach((m, j) => this.glass(m, t + j * st, .03, 3, -.3 + j * .15, .35)); },
+    /* the state changed: two soft notes, falling when things get worse, rising when they get better */
+    cue(dir, t) { const a = dir < 0 ? [74, 69] : [69, 76]; this.glass(a[0], t, .07, 2.2, -.15, .4); this.glass(a[1], t + .22, .065, 2.6, .15, .4); },
+    sparkle(t) { [62, 66, 69, 71, 74, 76, 78, 81].forEach((m, j) => this.glass(m, t + j * .09, .04, 1.9, -.5 + j * .14, .4)); },
+    evidence(t, pan) { this.glass(76, t, .05, 1.6, pan, .35); this.glass(81, t + .14, .038, 1.4, pan, .35); },
+    merged(t) { [62, 66, 69, 73, 76, 81].forEach((m, j) => this.glass(m, t + j * .12, .055, 3, -.4 + j * .16, .35)); },
+    fanfare(t) { const st = 60 / MOODS.resolve.bpm / 4; [62, 66, 69, 74, 78].forEach((m, j) => this.glass(m, t + j * st, .06, 3, -.3 + j * .15, .35)); },
     chime(kind, t) {
       if (kind === 'acc') this.evidence(t, .15);
-      else if (kind === 'good') { this.glass(69, t, .028); this.glass(74, t + .18, .024); this.glass(78, t + .36, .022); }
-      else if (kind === 'crit') { this.drop(50, t, .3); this.glass(62, t + .02, .022, 2.6); }
+      else if (kind === 'good') { this.glass(69, t, .055); this.glass(74, t + .18, .05); this.glass(78, t + .36, .045); }
+      else if (kind === 'crit') { this.drop(57, t, .3, .12); this.glass(62, t + .02, .05, 2.6); }
     }
   };
 
   /* the conductor keeps time on a 16th-note grid, even with the sound off, so the picture breathes with the music */
   const COND = {
-    i: 0, ci: 0, nextChord: 32, mood: 'calm', nextT: 0, iv: null, mi: 4,
+    i: 0, ci: 0, nextChord: 32, mood: 'calm', bpm: 62, nextT: 0, iv: null, mi: 4,
     clock() { return AUD.on && AUD.ctx ? AUD.ctx.currentTime : performance.now() / 1000; },
     rebase() { this.nextT = this.clock() + .08; },
     run(on) { if (on && !this.iv) { this.rebase(); this.iv = setInterval(() => this.tick(), 30); } else if (!on && this.iv) { clearInterval(this.iv); this.iv = null; } },
-    tick() { const now = this.clock(); let guard = 0; while (this.nextT < now + .12 && guard++ < 16) { this.step(this.nextT); this.nextT += 60 / MOODS[this.mood].bpm / 4; } if (this.nextT < now - 1) this.rebase(); },
+    tick() { const now = this.clock(); let guard = 0; while (this.nextT < now + .12 && guard++ < 16) { this.step(this.nextT); this.nextT += 60 / this.bpm / 4; } if (this.nextT < now - 1) this.rebase(); },
     vis(type, t, d) { setTimeout(() => PV.event(type, d), Math.max(0, (t - this.clock()) * 1000)); },
     step(t) {
       const i = this.i++, A = AUD.on;
       if (i % 4 === 0) {
         const m = moodNow();
-        if (m !== this.mood) { this.mood = m; this.ci = 0; this.nextChord = i + 32; if (A) AUD.setMood(m, t); this.vis('mood', t, m); }
+        const b = bpmNow(m); if (b !== this.bpm) { this.bpm = b; if (A) AUD.tremO.frequency.setTargetAtTime(b / 60, t, .5); this.vis('mood', t, m); }
+        if (m !== this.mood) { const from = this.mood; this.mood = m; this.ci = 0; this.nextChord = i + 32; if (A) AUD.setMood(m, t, 0, from); this.vis('mood', t, m); }
         else if (i >= this.nextChord) { this.nextChord = i + 32; this.ci = (this.ci + 1) % 4; if (A) AUD.pad(MOODS[m].chords[this.ci], t); }
-        if (A) { AUD.heart(t, this.mood === 'alarm' ? 1.1 : this.mood === 'strain' ? 1.05 : 1); AUD.levels(t); }
+        if (A) { AUD.heart(t, 1 + (trafficK() - 1) * .25 + (this.mood === 'alarm' ? .1 : 0)); AUD.levels(t); }
         this.vis('beat', t);
       }
       const mood = this.mood, M = MOODS[mood];
       /* traffic: every request that reaches the core lights up; some of them also play a note, from the side they come from */
-      if (Math.random() < M.p * (i % 4 === 0 ? 1.3 : i % 2 === 0 ? 1 : .6)) {
+      if (Math.random() < Math.min(.85, M.p * Math.pow(trafficK(), 1.15) * (i % 4 === 0 ? 1.3 : i % 2 === 0 ? 1 : .6))) {
         const s = sectPick(), k = 3 + Math.floor(Math.random() * 3), sc = M.scale;
         this.mi = clamp(this.mi + pick([-2, -1, -1, 0, 1, 1, 2, -3, 3]), 0, sc.length - 1);
-        if (A && Math.random() < M.a) AUD.glass(sc[this.mi], t, .018 + Math.random() * .016, 2.4, panOf(s));
+        if (A && Math.random() < M.a) AUD.glass(sc[this.mi], t, .045 + Math.random() * .03, 2.4, panOf(s));
         this.vis('note', t, { s, k, bad: false });
       }
       if (mood === 'alarm') {
-        if (i % 4 === 0 && A) AUD.pluck(OST.alarm[(i >> 2) % 4], t, .011, (i >> 2) % 2 ? .2 : -.2);
+        if (i % 4 === 0 && A) AUD.pluck(OST.alarm[(i >> 2) % 4], t, .026, (i >> 2) % 2 ? .2 : -.2);
         if (i % 64 === 8 && A) AUD.sonar(t, panOf(1));
-        if (i % 4 === 2 && Math.random() < .5) { if (A && i % 8 === 6) AUD.drop(pick([45, 48, 50]), t, panOf(1)); this.vis('note', t, { s: 1, k: 2 + Math.floor(Math.random() * 2), bad: true }); }
       } else if (mood === 'tense') {
-        if (i % 8 === 4 && A) AUD.pluck(OST.tense[(i >> 3) % 4], t, .009, 0);
+        if (i % 8 === 4 && A) AUD.pluck(OST.tense[(i >> 3) % 4], t, .022, 0);
       } else if (mood === 'strain') {
-        if (i % 4 === 0 && A) AUD.pluck(OST.strain[(i >> 2) % 4], t, i % 16 === 0 ? .014 : .009, panOf(1) * .4);
+        if (i % 4 === 0 && A) AUD.pluck(OST.strain[(i >> 2) % 4], t, i % 16 === 0 ? .034 : .024, panOf(1) * .4);
         if (i % 4 === 2 && Math.random() < hotLevel() * .5) this.vis('strain', t);
+      }
+      /* errors, in any state: the more errors per second, the more knocks, from the side where they happen */
+      const e = errLevel();
+      if (e > 0 && i % 2 === 0 && Math.random() < .12 + e * .4) {
+        if (A && (i % 4 === 2 || e > .7)) AUD.drop(pick([57, 59, 62]), t, panOf(1), .07 + e * .05);
+        this.vis('note', t, { s: 1, k: 2 + Math.floor(Math.random() * 2), bad: true });
       }
     }
   };
-  COND.mood = moodNow();
+  COND.mood = moodNow(); COND.bpm = bpmNow(COND.mood);
   on('feed', it => { if (AUD.on && ['acc', 'good', 'crit'].includes(it.kind)) AUD.chime(it.kind, COND.nextT); });
   let fanfare = false;
   on('inc', () => {
@@ -551,7 +573,7 @@
         const i = pick(th.nodes); this.flashes.push({ i, t: this.time, spr: SPR.orange });
       } else if (type === 'mood') this.moodUI();
     },
-    moodUI() { const m = $('#pv-mood'); if (m) { const M = MOODS[COND.mood]; m.innerHTML = `<i style="background:rgb(${M.wave})"></i>${M.name} <span dir="ltr">${M.bpm} BPM</span>`; } },
+    moodUI() { const m = $('#pv-mood'); if (m) { const M = MOODS[COND.mood]; m.innerHTML = `<i style="background:rgb(${M.wave})"></i>${M.name} <span dir="ltr">${COND.bpm} BPM</span>`; } },
     resize() {
       const cv = this.cv; if (!cv) return; const r = cv.getBoundingClientRect(); if (!r.width) return;
       this.w = r.width; this.h = r.height; this.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -862,10 +884,10 @@
       tipShow(`<b>${esc(h.s.name)}</b><div class="r"><span>שכבה</span><span>${esc(RING[h.k].name)}</span></div><div class="r"><span>רכיבים</span><b>${nf.format(n)}</b></div><div class="r"><span>מושפעים</span><b style="color:${bad ? 'var(--crit)' : 'inherit'}">${nf.format(bad)}</b></div>`, e);
     },
     stats() {
-      const rps = 11800 + 900 * Math.sin(performance.now() / 7000) + Math.random() * 180 + (INF.L - 1) * 2350;
+      const rps = liveRps();
       const errs = Math.round(S.failRate * (1 + Math.random() * .2));
       const set = (id, v, bad) => { const el = $(id); if (el) { el.textContent = v; el.classList.toggle('bad', !!bad); } };
-      set('#pv-rps', nf.format(Math.round(rps)));
+      set('#pv-rps', nf.format(Math.round(rps))); this.moodUI();
       set('#pv-err', nf.format(errs), errs > 0);
       set('#pv-health', ((N - badCount) / N * 100).toFixed(1) + '%', badCount > 0);
       const hot = AGENTS.filter(a => agentHot(AGS_[a.id])).length;
@@ -934,7 +956,7 @@
       const ok = await AUD.start();
       if (!ok) { toast('acc', 'אין צליל', 'הדפדפן לא מאפשר צליל בדף הזה', ''); return; }
       COND.run(true);
-      toast('acc', 'המוזיקה פועלת', 'בקשות שמגיעות לליבה מנגנות תווים, מהצד של הארגון שממנו הן באות. בתקלה ובעומס ההרמוניה משתנה', '');
+      toast('acc', 'המוזיקה פועלת', 'יותר תעבורה: יותר תווים ודופק מהיר. שגיאות: נקישת עץ מהצד שבו הן קורות. עומס CPU: זמזום חם. כל שינוי מצב: שני תווים, יורדים להחמרה ועולים לשיפור', '');
     }
     soundUI();
   }
