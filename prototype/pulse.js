@@ -159,7 +159,7 @@
      Soft by design: warm sines in the middle register, no noise, no metallic partials, nothing faster than quarter notes in the background.
      Each state is still easy to tell apart: the harmony and pulse change, errors drop a low wooden note, load adds a low warm hum. */
   const MOODS = {
-    calm: { name: 'רגוע', bpm: 62, filt: 900, p: .22, a: .6, wave: '124,192,232', chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 57, 64]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78] },
+    calm: { name: 'רגוע', bpm: 62, filt: 900, p: .22, a: .6, wave: '138,164,240', chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 57, 64]], scale: [57, 59, 62, 64, 66, 69, 71, 74, 76, 78] },
     strain: { name: 'עומס', bpm: 68, filt: 820, p: .22, a: .5, wave: '255,160,90', chords: [[50, 55, 57, 64], [48, 55, 57, 62], [46, 53, 57, 62], [45, 52, 55, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] },
     tense: { name: 'מתוח', bpm: 66, filt: 780, p: .22, a: .5, wave: '242,176,74', chords: [[50, 57, 60, 65], [46, 53, 57, 62], [43, 50, 53, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
     alarm: { name: 'אזעקה', bpm: 72, filt: 720, p: .22, a: .45, wave: '255,107,107', chords: [[50, 57, 60, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], scale: [57, 60, 62, 65, 67, 69, 72, 74, 77] },
@@ -517,7 +517,7 @@
 
   /* ---------- the picture ---------- */
   const SPR = {};
-  [['base', '143,208,245'], ['white', '255,255,255'], ['red', '255,107,107'], ['amber', '242,176,74'], ['green', '79,217,154'], ['acc', '124,192,232'], ['orange', '255,160,90']].forEach(([k, c]) => {
+  [['base', '170,192,250'], ['white', '255,255,255'], ['red', '255,107,107'], ['amber', '242,176,74'], ['green', '79,217,154'], ['acc', '138,164,240'], ['orange', '255,160,90']].forEach(([k, c]) => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(.18, `rgba(${c},.85)`); g.addColorStop(.42, `rgba(${c},.22)`); g.addColorStop(1, `rgba(${c},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); SPR[k] = cv;
@@ -526,7 +526,7 @@
   const STSPR = { ok: SPR.white, warn: SPR.amber, serious: SPR.amber, crit: SPR.red, recover: SPR.green };
   const FONT = '"IBM Plex Sans Hebrew",system-ui,sans-serif';
   const agentHot = g => g.busy || !['ok', 'recover'].includes(E_[g.node].status);
-  const heatRGB = cpu => cpu >= 90 ? '255,107,107' : cpu >= 78 ? '255,160,90' : cpu >= 60 ? '242,176,74' : '124,192,232';
+  const heatRGB = cpu => cpu >= 90 ? '255,107,107' : cpu >= 78 ? '255,160,90' : cpu >= 60 ? '242,176,74' : '138,164,240';
 
   function setMode(m) {
     PV.modeT = m; PV.autoSet = false; recolor();
@@ -580,7 +580,7 @@
       const w = Math.ceil(w1 + 7 + w2 + 2);
       t.width = w * dpr; t.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textBaseline = 'middle'; c.direction = 'rtl'; c.textAlign = 'right';
       c.font = f1; c.fillStyle = 'rgba(232,240,248,.94)'; c.fillText(name, w - 1, h / 2 + .5);
-      c.font = f2; c.fillStyle = 'rgba(124,192,232,.85)'; c.fillText(count, w - 1 - w1 - 7, h / 2 + .5);
+      c.font = f2; c.fillStyle = 'rgba(138,164,240,.85)'; c.fillText(count, w - 1 - w1 - 7, h / 2 + .5);
       const upper = Math.sin(am) < .12, span = w / r, step = 1.5;
       for (let sx = 0; sx < w; sx += step) {
         const u = (sx + step / 2) / w - .5, an = upper ? am + u * span : am - u * span;
@@ -591,7 +591,7 @@
     layer(c) {
       c.width = this.w * this.dpr; c.height = this.h * this.dpr;
       const x = c.getContext('2d'); x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      const { cx, cy } = this, bg = x.createRadialGradient(cx, cy, 0, cx, cy, Math.max(this.w, this.h) * .7); bg.addColorStop(0, '#0f1d30'); bg.addColorStop(.55, '#080f19'); bg.addColorStop(1, '#04070c');
+      const { cx, cy } = this, bg = x.createRadialGradient(cx, cy, 0, cx, cy, Math.max(this.w, this.h) * .7); bg.addColorStop(0, '#142250'); bg.addColorStop(.55, '#0a1230'); bg.addColorStop(1, '#050817');
       x.fillStyle = bg; x.fillRect(0, 0, this.w, this.h); return x;
     },
     buildStatic() {
@@ -600,22 +600,22 @@
       const sep = (x, an, r0, r1) => { x.beginPath(); x.moveTo(cx + Math.cos(an) * r0 * R, cy + Math.sin(an) * r0 * R); x.lineTo(cx + Math.cos(an) * r1 * R, cy + Math.sin(an) * r1 * R); x.stroke(); };
       /* services: business domains around, technology layers inward */
       let x = this.layer(this.st = this.st || document.createElement('canvas'));
-      RING.forEach((r, k) => { x.beginPath(); x.arc(cx, cy, r.r1 * R, 0, TAU); x.arc(cx, cy, r.r0 * R, 0, TAU, true); x.fillStyle = k % 2 ? 'rgba(124,192,232,.018)' : 'rgba(124,192,232,.04)'; x.fill(); });
-      x.strokeStyle = 'rgba(124,192,232,.07)'; x.lineWidth = 1;
+      RING.forEach((r, k) => { x.beginPath(); x.arc(cx, cy, r.r1 * R, 0, TAU); x.arc(cx, cy, r.r0 * R, 0, TAU, true); x.fillStyle = k % 2 ? 'rgba(138,164,240,.018)' : 'rgba(138,164,240,.04)'; x.fill(); });
+      x.strokeStyle = 'rgba(138,164,240,.07)'; x.lineWidth = 1;
       RING.forEach(r => { x.beginPath(); x.arc(cx, cy, r.rm * R, 0, TAU); x.stroke(); });
       x.strokeStyle = 'rgba(255,255,255,.05)';
       SECT.forEach(s => sep(x, s.a0 - PAD / 2, .1, 1.03)); sep(x, SECT[SECT.length - 1].a1 + PAD / 2, .1, 1.03);
       x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
       x.font = `500 ${this.small ? 9.5 : 11}px ${FONT}`;
-      RING.forEach(r => { const y = cy - r.rm * R; x.lineWidth = 4; x.strokeStyle = 'rgba(5,9,15,.92)'; x.strokeText(r.name, cx, y); x.fillStyle = 'rgba(169,186,203,.7)'; x.fillText(r.name, cx, y); });
+      RING.forEach(r => { const y = cy - r.rm * R; x.lineWidth = 4; x.strokeStyle = 'rgba(6,10,26,.92)'; x.strokeText(r.name, cx, y); x.fillStyle = 'rgba(176,186,216,.7)'; x.fillText(r.name, cx, y); });
       SECT.forEach(s => this.arcLabel(x, s.name, nf.format(s.n), s.am, lr));
       /* infrastructure: clusters around, each physical server a wedge, each VM a clump of components */
       x = this.layer(this.si = this.si || document.createElement('canvas'));
-      x.strokeStyle = 'rgba(124,192,232,.08)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, .28 * R, 0, TAU); x.stroke();
-      HOSTS.forEach(h => { x.beginPath(); x.arc(cx, cy, .99 * R, h.a0, h.a1); x.arc(cx, cy, .29 * R, h.a1, h.a0, true); x.closePath(); x.fillStyle = h.c.phys ? 'rgba(160,140,240,.03)' : 'rgba(124,192,232,.028)'; x.fill(); });
+      x.strokeStyle = 'rgba(138,164,240,.08)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, .28 * R, 0, TAU); x.stroke();
+      HOSTS.forEach(h => { x.beginPath(); x.arc(cx, cy, .99 * R, h.a0, h.a1); x.arc(cx, cy, .29 * R, h.a1, h.a0, true); x.closePath(); x.fillStyle = h.c.phys ? 'rgba(160,140,240,.03)' : 'rgba(138,164,240,.028)'; x.fill(); });
       x.strokeStyle = 'rgba(255,255,255,.07)'; CORD.forEach(c => { sep(x, c.a0 - CPAD / 2, .2, 1.03); }); sep(x, CORD[CORD.length - 1].a1 + CPAD / 2, .2, 1.03);
       x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-      x.font = `500 ${this.small ? 9.5 : 11}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = 'rgba(5,9,15,.92)'; x.fillStyle = 'rgba(169,186,203,.7)';
+      x.font = `500 ${this.small ? 9.5 : 11}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = 'rgba(6,10,26,.92)'; x.fillStyle = 'rgba(176,186,216,.7)';
       [['כל נקודה רכיב', .78], ['מקובצים לפי VM', .62], ['ולפי שרת פיזי', .46]].forEach(([t, r]) => { x.strokeText(t, cx, cy - r * R); x.fillText(t, cx, cy - r * R); });
       CORD.forEach(c => this.arcLabel(x, this.small ? c.name.split(' · ')[0] : c.name, nf.format(c.nodes), c.am, lr));
     },
@@ -684,7 +684,7 @@
         const sts = STARS.filter(st => st.s === s.i).map(st => E_[st.id].status);
         const bad = sts.some(v => v === 'crit' || v === 'serious' || v === 'warn'), rec = sts.includes('recover');
         x.beginPath(); x.arc(cx, cy, R * 1.03, s.a0, s.a1); x.globalAlpha = sv;
-        x.strokeStyle = bad ? `rgba(255,107,107,${.55 + .35 * Math.sin(T_ * 5)})` : rec ? 'rgba(79,217,154,.8)' : 'rgba(124,192,232,.28)';
+        x.strokeStyle = bad ? `rgba(255,107,107,${.55 + .35 * Math.sin(T_ * 5)})` : rec ? 'rgba(79,217,154,.8)' : 'rgba(138,164,240,.28)';
         x.lineWidth = bad || rec ? 3 : 2; x.stroke(); x.globalAlpha = 1;
       });
       /* infrastructure: every physical server glows with its CPU */
@@ -706,7 +706,7 @@
           if (l.cmdb === 'only') return; const A = STAR_[l.a], B = STAR_[l.b], bad = st => st !== 'ok' && st !== 'recover';
           const hotL = bad(E_[l.a].status) && bad(E_[l.b].status);
           x.beginPath(); x.moveTo(this.X(A.ux), this.Y(A.uy)); x.quadraticCurveTo(this.X((A.ux + B.ux) * .31), this.Y((A.uy + B.uy) * .31), this.X(B.ux), this.Y(B.uy));
-          x.strokeStyle = hotL ? `rgba(255,107,107,${.35 + .2 * Math.sin(T_ * 6)})` : l.cmdb === false ? 'rgba(160,140,240,.22)' : 'rgba(124,192,232,.09)'; x.stroke();
+          x.strokeStyle = hotL ? `rgba(255,107,107,${.35 + .2 * Math.sin(T_ * 6)})` : l.cmdb === false ? 'rgba(160,140,240,.22)' : 'rgba(138,164,240,.09)'; x.stroke();
         });
         x.globalAlpha = 1;
       }
@@ -771,23 +771,23 @@
       /* the root, once the investigator finds it */
       if (S.inc && S.inc.root && S.inc.status === 'open') {
         const r = STAR_.apic, sx = this.X(r.ux), sy = this.Y(r.uy), rr = 24 * Math.max(.8, k);
-        x.save(); x.translate(sx, sy); x.rotate(T_ * .8); x.beginPath(); x.arc(0, 0, rr, 0, TAU); x.strokeStyle = 'rgba(124,192,232,.95)'; x.setLineDash([6, 5]); x.lineWidth = 1.6; x.stroke(); x.restore(); x.setLineDash([]);
-        this.label('שורש · 91%', sx, sy - rr - 10, '#7cc0e8', true);
+        x.save(); x.translate(sx, sy); x.rotate(T_ * .8); x.beginPath(); x.arc(0, 0, rr, 0, TAU); x.strokeStyle = 'rgba(138,164,240,.95)'; x.setLineDash([6, 5]); x.lineWidth = 1.6; x.stroke(); x.restore(); x.setLineDash([]);
+        this.label('שורש · 91%', sx, sy - rr - 10, '#8aa4f0', true);
       }
       /* infrastructure labels: server names, CPU, and the shared server that explains the wave */
       if (iv > .3) {
         x.globalAlpha = clamp((iv - .3) / .7);
         HOSTS.forEach(h => {
           const r = .9 * R, lx = cx + Math.cos(h.am) * r, ly = cy + Math.sin(h.am) * r, hot = !h.c.phys && h.cpu != null && h.cpu >= 70;
-          this.label(h.short, lx, ly - (hot ? 6 : 0), hot ? '#e6edf5' : 'rgba(169,186,203,.85)', true, 'center', 10);
+          this.label(h.short, lx, ly - (hot ? 6 : 0), hot ? '#e6edf5' : 'rgba(176,186,216,.85)', true, 'center', 10);
           if (hot) this.label(Math.round(h.cpu) + '%', lx, ly + 7, h.cpu >= 90 ? '#ff8a8a' : '#ffb27a', true, 'center', 10);
         });
         if (PS.root) {
           const h = HOSTS[PS.root.host], r0 = .29 * R, r1 = .99 * R;
-          x.save(); x.setLineDash([6, 5]); x.lineDashOffset = -T_ * 20; x.strokeStyle = 'rgba(124,192,232,.95)'; x.lineWidth = 1.6;
+          x.save(); x.setLineDash([6, 5]); x.lineDashOffset = -T_ * 20; x.strokeStyle = 'rgba(138,164,240,.95)'; x.lineWidth = 1.6;
           x.beginPath(); x.arc(cx, cy, r1 + 3, h.a0 - .01, h.a1 + .01); x.arc(cx, cy, r0 - 3, h.a1 + .01, h.a0 - .01, true); x.closePath(); x.stroke(); x.restore();
           const lx = cx + Math.cos(h.am) * .2 * R, ly = cy + Math.sin(h.am) * .2 * R;
-          this.label('שורש: שרת משותף', lx, ly, '#7cc0e8');
+          this.label('שורש: שרת משותף', lx, ly, '#8aa4f0');
         }
         x.globalAlpha = 1;
       }
@@ -796,7 +796,7 @@
         const e = E_[st.id], show = e.status !== 'ok' || e.changed || (this.hover && this.hover.id === st.id);
         if (!show) return;
         const sx = this.X(st.ux), sy = this.Y(st.uy), d = Math.hypot(st.ux, st.uy) || 1, ux = st.ux / d, uy = st.uy / d;
-        if (e.changed) { x.save(); x.translate(sx - ux * 16, sy - uy * 16); x.rotate(Math.PI / 4); x.fillStyle = '#7cc0e8'; x.fillRect(-4, -4, 8, 8); x.restore(); }
+        if (e.changed) { x.save(); x.translate(sx - ux * 16, sy - uy * 16); x.rotate(Math.PI / 4); x.fillStyle = '#8aa4f0'; x.fillRect(-4, -4, 8, 8); x.restore(); }
         const txt = st.id === 'mq' && S.dlq >= 1 ? `${e.name} · DLQ ${nf.format(Math.round(S.dlq))}` : st.id === 'apic' && INF.L > 2 && PS.kind === 'load' ? `${e.name} · fintech-x` : e.name;
         this.label(txt, sx + ux * 22, sy + uy * 22 + 1, e.status === 'ok' ? '#e6edf5' : e.status === 'recover' ? '#4fd99a' : e.status === 'crit' ? '#ff8a8a' : '#f2c27a', false, ux > .35 ? 'left' : ux < -.35 ? 'right' : 'center');
       });
@@ -808,10 +808,10 @@
         c.x += (ox - c.x) * f; c.y += (oy - c.y) * f;
         const hx = this.X(c.x), hy = this.Y(c.y), hot = agentHot(g);
         c.tr.push([hx, hy]); if (c.tr.length > 26) c.tr.shift();
-        if (!REDUCE) for (let j = 1; j < c.tr.length; j++) { x.beginPath(); x.moveTo(c.tr[j - 1][0], c.tr[j - 1][1]); x.lineTo(c.tr[j][0], c.tr[j][1]); x.strokeStyle = `rgba(${hot ? '124,192,232' : '230,238,246'},${j / c.tr.length * .5})`; x.lineWidth = j / c.tr.length * 2.4; x.stroke(); }
+        if (!REDUCE) for (let j = 1; j < c.tr.length; j++) { x.beginPath(); x.moveTo(c.tr[j - 1][0], c.tr[j - 1][1]); x.lineTo(c.tr[j][0], c.tr[j][1]); x.strokeStyle = `rgba(${hot ? '138,164,240' : '230,238,246'},${j / c.tr.length * .5})`; x.lineWidth = j / c.tr.length * 2.4; x.stroke(); }
         x.globalCompositeOperation = 'lighter'; x.globalAlpha = .8; x.drawImage(hot ? SPR.acc : SPR.white, hx - 13, hy - 13, 26, 26); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-        x.beginPath(); x.arc(hx, hy, 7.5, 0, TAU); x.fillStyle = hot ? '#7cc0e8' : '#e6edf5'; x.fill();
-        x.fillStyle = '#06121c'; x.font = `600 9.5px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(ag.ini, hx, hy + .5);
+        x.beginPath(); x.arc(hx, hy, 7.5, 0, TAU); x.fillStyle = hot ? '#8aa4f0' : '#e6edf5'; x.fill();
+        x.fillStyle = '#0b1433'; x.font = `600 9.5px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(ag.ini, hx, hy + .5);
       });
     },
     /* the newly discovered component: its edges firm up as evidence arrives, then it flies to its place */
@@ -823,10 +823,10 @@
         const B = STAR_[e.to], bx = this.X(B.ux), by = this.Y(B.uy), solid = e.shown >= .7, qx = this.X((D.ux + B.ux) * .31), qy = this.Y((D.uy + B.uy) * .31);
         x.beginPath(); x.moveTo(dx, dy); x.quadraticCurveTo(qx, qy, bx, by);
         if (!solid) { x.setLineDash([4, 5]); x.lineDashOffset = -T_ * 12; }
-        x.strokeStyle = solid ? (D.phase === 'merged' ? 'rgba(124,192,232,.55)' : 'rgba(255,255,255,.55)') : 'rgba(255,255,255,.35)'; x.lineWidth = .8 + e.shown * 1.8; x.stroke(); x.setLineDash([]);
+        x.strokeStyle = solid ? (D.phase === 'merged' ? 'rgba(138,164,240,.55)' : 'rgba(255,255,255,.55)') : 'rgba(255,255,255,.35)'; x.lineWidth = .8 + e.shown * 1.8; x.stroke(); x.setLineDash([]);
         const mx = .25 * dx + .5 * qx + .25 * bx, my = .25 * dy + .5 * qy + .25 * by;
         if (D.phase !== 'merged') this.label(Math.round(e.shown * 100) + '%', mx, my, solid ? '#e6edf5' : 'rgba(230,238,246,.7)', true, 'center', 10.5);
-        if (e.flash && T_ - e.flash.t < 3) { x.globalAlpha = 1 - (T_ - e.flash.t) / 3; this.label(e.flash.txt, mx, my - 14 - (T_ - e.flash.t) * 6, '#bfe3f7', false, 'center', 10.5); x.globalAlpha = 1; }
+        if (e.flash && T_ - e.flash.t < 3) { x.globalAlpha = 1 - (T_ - e.flash.t) / 3; this.label(e.flash.txt, mx, my - 14 - (T_ - e.flash.t) * 6, '#cdd9fb', false, 'center', 10.5); x.globalAlpha = 1; }
       });
       const age = T_ - D.born, grow = clamp(age / .8), merged = D.phase === 'merged', s = (14 + 3 * Math.sin(T_ * 4)) * Math.max(.8, k) * grow;
       x.globalCompositeOperation = 'lighter'; x.globalAlpha = .95; x.drawImage(merged && T_ - D.glow < 4 ? SPR.green : SPR.white, dx - s, dy - s, s * 2, s * 2);
